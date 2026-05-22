@@ -1,680 +1,158 @@
-[README (1).md](https://github.com/user-attachments/files/25097397/README.1.md)
->>>>>>> 20fb5ff2941c17b3b04924a0ef2f159d593b2e1c
-# 🔍 Ultimate Recon Framework
+# ⚡ Ultimate Recon Framework v3.1
+> **The Speed-First, Signal-Focused Reconnaissance Engine**
 
-[![Version](https://img.shields.io/badge/version-2.0-blue.svg)](https://github.com/AboudAdmin/ultimate_recon)
+[![Version](https://img.shields.io/badge/version-3.1-00d2ff.svg)](https://github.com/AboudAdmin/ultimate_recon)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Linux-red.svg)](https://www.kali.org/)
-[![Bash](https://img.shields.io/badge/bash-5.0+-orange.svg)](https://www.gnu.org/software/bash/)
-
-> **Ultimate Recon Framework** is a powerful automated reconnaissance tool built for **Linux systems**, specifically optimized for **Kali Linux**.  
-> Designed for **Bug Bounty Hunters & Security Researchers**, it performs comprehensive reconnaissance and generates professional HTML reports automatically.
+[![Platform](https://img.shields.io/badge/platform-linux-lightgrey.svg)](https://www.gnu.org/software/bash/)
+[![Made with Bash](https://img.shields.io/badge/made%20with-bash-blue.svg)](https://www.gnu.org/software/bash/)
 
 ---
 
-## 📌 What This Tool Does
+<p align="center">
+  <img src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExMjR4MXZ4a3Z4a3Z4a3Z4a3Z4a3Z4a3Z4a3Z4a3Z4a3Z4a3Z4/3o7TKSjRrfIPjeiVyQ/giphy.gif" width="100%" height="200" alt="Cyberpunk Header" style="object-fit:cover; border-radius: 10px;">
+</p>
 
-✔ **Enumerates subdomains** using subfinder  
-✔ **Detects live hosts** with httpx  
-✔ **Scans for vulnerabilities** using nuclei  
-✔ **Collects archived URLs** from Wayback Machine  
-✔ **Builds a beautiful HTML dashboard** automatically  
+## 🚀 Overview
+**Ultimate Recon Framework** is an ultra-fast, automated reconnaissance engine designed for **Bug Bounty Hunters** and **Red Teamers**. 
 
-All in **one command**. All results organized and ready for analysis.
-
----
-
-## ✨ Features
-
-### Core Capabilities
-- 🌐 **Subdomain Enumeration** - Discovers all subdomains using subfinder
-- ⚡ **Live Host Detection** - Probes for active HTTP/HTTPS endpoints with httpx
-- 🧨 **Vulnerability Scanning** - Automated security assessment with nuclei
-- 🕰 **Wayback URL Harvesting** - Collects historical URLs from archives
-- 🔍 **Parameter Filtering** - Identifies URLs with interesting parameters
-- 📊 **Automatic HTML Reports** - Professional, interactive reports
-- 🎨 **Modern Dark UI** - Beautiful, responsive interface
-- 🗂 **Organized Output** - Clean directory structure per target
-
-### Production Features (Phase 1)
-- 🏗️ **Modular Architecture** - Clean, maintainable function-based design
-- 🎯 **Smart Tool Management** - Graceful degradation when optional tools are missing
-- 📝 **Comprehensive Logging** - Timestamped logs for debugging and audit trails
-- ⚡ **Performance Optimized** - Enhanced Nuclei execution with rate limiting
-- 🎛️ **Flexible CLI** - Full command-line argument support for automation
-- 🛡️ **Robust Error Handling** - Meaningful error messages and graceful failures
-- 📱 **Mobile-Friendly Reports** - Responsive design for all devices
-- 🐧 **Linux Optimized** - Built specifically for Linux environments
+Unlike traditional tools that dump millions of useless lines, Ultimate Recon focuses on **Signal over Noise**. It uses a parallel processing engine, smart asset scoring, and incremental diffing to tell you exactly *where* to look.
 
 ---
 
-## 🛠 System Requirements
+## 🔥 New in v3.1
 
-<<<<<<< HEAD
-**Operating System:**
-- ✅ Kali Linux (Recommended)
-- ✅ Ubuntu / Debian
-- ✅ Parrot OS
-- ✅ Any Linux distribution with Bash 5.0+
+### 📊 Interactive Cyberpunk Dashboard
+Forget browsing text files. Detailed, interactive HTML reports with:
+- **Charts & Graphs**: Asset distribution, tech stack analysis.
+- **Smart Tables**: Sort by "Asset Score", filter live hosts, or find standard vulnerabilities.
+- **Visualization**: Instant insight into the attack surface.
 
-**Required Tools:**
-=======
-After scanning a target, results are saved like this:
+### 🔄 Incremental Diff Mode
+Stop wasting time rescanning the same assets.
+- **Diff Logic**: Automatically compares with previous scans.
+- **New Assets Only**: The pipeline processes *only* what's new.
+- **Alerting**: Know immediately when a *new* subdomain pops up.
 
-```
-recon_example.com/
-├── subdomains/
-│   ├── all.txt
-│   └── live.txt
-├── urls/
-│   ├── wayback_all.txt
-│   └── wayback_params.txt
-├── nuclei/
-│   └── results.txt
-├── meta/
-│   └── info.txt
-└── report.html
-```
+### 🛠️ One-Click Header Installation
+New `install.sh` script sets up your entire environment (Go, Tools, Dependencies) in seconds.
 
 ---
 
-## 🛠 System Requirements
+## ⚡ Features
 
-**Operating System:**
-- ✅ Kali Linux (Recommended)
-- ✅ Ubuntu / Debian
-- ✅ Parrot OS
-- ✅ Any Linux distribution with Bash 5.0+
+### 🧠 Asset Intelligence
+- **Automatic Scoring**: Assets are scored (0-100) based on value (API, Admin, Login).
+- **Quick Wins**: Automatically flags exposed config files (`.env`, `.git`), open redirects, and API docs.
+- **Smart Tagging**: Classifies assets as `api`, `login`, `admin`, `upload`, etc.
 
-**Required Tools:**
-- subfinder
-- httpx
-- curl
-- Standard Linux utilities (grep, sed, wc, sort, uniq)
-
-**Optional Tools:**
-- nuclei (for vulnerability scanning)
+### 🛡️ Smart Noise Filtering
+- **Garbage Removal**: Automatically filters out irrelevant subdomains and cloud noise.
+- **Soft 404 Detection**: Identifies and removes fake "Live" pages.
+- **Deduplication**: Ensures you only see unique, actionable results.
 
 ---
 
-## � Installation Guide
+## 📥 Installation
 
-### Step 1: Clone the Repository
+Setup is now effortless. Works on Kali, Ubuntu, and Debian.
 
 ```bash
+# 1. Clone the repository
 git clone https://github.com/AboudAdmin/ultimate_recon.git
 cd ultimate_recon
+
+# 2. Run the Installer
+chmod +x install.sh
+./install.sh
 ```
-
-### Step 2: Make Script Executable
-
-```bash
-chmod +x ultimate-recon.sh
-```
-
-### Step 3: Install Dependencies
-
-**For Kali Linux / Debian / Ubuntu:**
-
-```bash
-# Update package lists
-sudo apt update
-
-# Install Go (if not already installed)
-sudo apt install -y golang-go
-
-# Add Go to PATH (add to ~/.bashrc or ~/.zshrc)
-export PATH=$PATH:$(go env GOPATH)/bin
-
-# Install required tools
-go install -v github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest
-go install -v github.com/projectdiscovery/httpx/cmd/httpx@latest
-
-# Install optional tool (nuclei)
-go install -v github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest
-
-# Update nuclei templates
-nuclei -update-templates
-```
-
-### Step 4: Verify Installation
-
-```bash
-./ultimate-recon.sh -h
-```
-
-If you see the help message, you're ready to go! 🎉
+*The installer automatically handles Go, Nuclei, Subfinder, and all dependencies.*
 
 ---
 
-## � Usage
+## 🚀 Usage
 
-### Basic Scan
-
+### 🏎️ Standard Scan (Fast Mode)
+Best for first-time scans. Runs everything in parallel.
 ```bash
-./ultimate-recon.sh -d example.com
+./ultimate-recon-v3.sh -d example.com
 ```
 
-### With Custom Output Directory
-
+### 🔄 Incremental Scan (Diff Mode)
+Best for monitoring. Only scans **new** subdomains found since the last run.
 ```bash
-./ultimate-recon.sh -d example.com -o my_scan_results
+./ultimate-recon-v3.sh -d example.com --diff
 ```
 
-### High-Performance Scan
-
+### ☢️ Vulnerability Scan (Nuclei)
+Enable the optional vulnerability scanner for high-value targets.
 ```bash
-./ultimate-recon.sh -d example.com -t 150
-```
-
-### Quiet Mode (For Automation)
-
-```bash
-./ultimate-recon.sh -d example.com -q
-```
-
-### Skip Nuclei Scan (Passive Only)
-
-```bash
-./ultimate-recon.sh -d example.com --no-nuclei
-```
-
-### Complete Example
-
-```bash
-./ultimate-recon.sh -d example.com -o bug_bounty_scan -t 100 -q
+./ultimate-recon-v3.sh -d example.com --enable-nuclei
 ```
 
 ---
 
-## 📋 Command-Line Options
+## 📂 Output & Reporting
 
-| Option | Description | Default |
-|--------|-------------|---------|
-| `-d, --domain DOMAIN` | Target domain (required) | - |
-| `-o, --output DIR` | Custom output directory | `recon_<domain>` |
-| `-t, --threads NUM` | Number of threads | `50` |
-| `-q, --quiet` | Minimal console output | `false` |
-| `--no-nuclei` | Skip Nuclei vulnerability scan | `false` |
-| `-h, --help` | Show help message | - |
+Results are organized for maximum efficiency:
 
----
+### 1. The Interactive Report 📊
+Open `recon_example.com/report.html` in your browser.
+- **View Assets**: Filter by status, tech, or tags.
+- **Analyze**: See charts of technology usage.
+- **Export**: detailed CSV exports.
 
-##  Output Structure
-
-After scanning a target, results are organized like this:
-
-```
+### 2. Directory Structure
+```text
 recon_example.com/
+├── report.html              # 🔥 Interactive Dashboard
+├── assets.jsonl             # 🧠 Complete Asset Database (JSON Lines)
+├── .index/
+│   └── high_value.idx       # 🎯 High-Value Targets (APIs, Logins)
+├── reports/
+│   └── quick_wins.txt       # ⚡ Immediate Opportunities
 ├── subdomains/
 │   ├── all.txt              # All discovered subdomains
-│   └── live.txt             # Active HTTP/HTTPS hosts
+│   ├── new.txt              # ✨ New subdomains (Diff Mode)
+│   └── live.txt             # Live HTTP hosts
 ├── urls/
-│   ├── wayback_all.txt      # All Wayback Machine URLs
-│   └── wayback_params.txt   # URLs with parameters
-├── nuclei/
-│   └── results.txt          # Vulnerability findings
-├── logs/
-│   ├── scan.log             # Timestamped execution log
-│   └── errors.log           # Error tracking
-├── meta/
-│   └── info.txt             # Scan metadata
-└── report.html              # Interactive HTML report
+│   ├── js/                  # Extracted JavaScript files
+│   └── api/                 # Extracted API endpoints
+└── nuclei/
+    └── results.txt          # Vulnerability findings
 ```
 
 ---
 
-## 📊 View the HTML Report
+## 📊 Asset Database (`assets.jsonl`)
+The core of v3.1 is the **Asset Database**. Every discovery is stored as a rich JSON object, ready for piping into other tools.
 
-Once the scan finishes:
+```json
+{
+  "url": "https://api.example.com/v1/user",
+  "source": "api-extraction",
+  "score": 85,
+  "asset_type": "api",
+  "http_status": 200,
+  "tech_stack": ["nginx", "express"],
+  "tags": ["authentication", "high-value"]
+}
+```
 
+Query it like a pro with `jq`:
 ```bash
-# Using xdg-open (default browser)
-xdg-open recon_example.com/report.html
-
-# Using Firefox
-firefox recon_example.com/report.html
-
-# Using Chromium
-chromium recon_example.com/report.html
+# Find all admin panels with status 200
+cat assets.jsonl | jq 'select(.asset_type=="admin" and .http_status==200)'
 ```
 
 ---
-
-## 🎨 HTML Report Features
-
-- **📈 Statistics Dashboard** - Quick overview of scan results with visual cards
-- **🎨 Modern Dark Theme** - Professional gradient design
-- **📱 Responsive Design** - Works on desktop, tablet, and mobile
-- **🔽 Collapsible Sections** - Clean navigation through large datasets
-- **⏱️ Detailed Metadata** - Scan timeline, duration, and tool versions
-- **🎯 Severity Color Coding** - Quick identification of critical findings
-
----
-
-## 🔧 Workflow
-
-1. **Subdomain Enumeration** - Discovers all subdomains using subfinder
-2. **Live Host Probing** - Identifies active hosts with httpx
-3. **Vulnerability Scanning** - Runs nuclei security assessment (optional)
-4. **Historical URL Discovery** - Fetches URLs from Wayback Machine
-5. **Report Generation** - Creates comprehensive HTML report
-
----
-
-## 📝 Logging System
-
-All scans generate detailed logs:
-
-- **`logs/scan.log`** - Timestamped log of all operations
-- **`logs/errors.log`** - Dedicated error tracking for debugging
-
-**Example log entry:**
-```
-[2026-02-05 16:52:20] [INFO] Starting reconnaissance on example.com
-[2026-02-05 16:52:35] [SUCCESS] Found 42 subdomains
-[2026-02-05 16:53:10] [INFO] Found 28 live hosts
-```
-
----
-
-## 🎯 Best Practices
-
-1. **Start with default settings** for your first scan
-2. **Use quiet mode (`-q`)** when integrating with automation pipelines
-3. **Adjust threads (`-t`)** based on your network bandwidth
-4. **Skip Nuclei (`--no-nuclei`)** for quick passive reconnaissance
-5. **Review `errors.log`** if scans fail or produce unexpected results
-6. **Keep tools updated** for best results and latest templates
-
----
-
-## 🐛 Troubleshooting
-
-### "Missing required tool" error
-Install the missing tool using the suggested command in the error message.
-
-### Nuclei scan fails
-Check `logs/errors.log` for details. Common issues:
-- Network connectivity problems
-- Rate limiting by target
-- Outdated nuclei templates (run `nuclei -update-templates`)
-
-### No subdomains found
-- Verify domain spelling
-- Check if domain has public DNS records
-- Review `logs/errors.log` for API errors
-
-### HTML report doesn't open
-Ensure the scan completed successfully. Check for file permissions issues.
-
-## 📄 License
-
-MIT License - See LICENSE file for details
 
 ## 🤝 Contributing
-
-This is a phased development project. Phase 1 is focused on stability and core features.
-Feedback and suggestions for future phases are welcome!
-
-## ⚡ Quick Start Checklist
-
-- [ ] Install required tools (subfinder, httpx)
-- [ ] Install optional tools (nuclei)
-- [ ] Make script executable (`chmod +x`)
-- [ ] Run help command to verify (`./ultimate-recon.sh -h`)
-- [ ] Test with a domain you own
-- [ ] Review the HTML report
-- [ ] Check the logs directory
-
-## 📞 Support
-
-For issues, questions, or feature requests:
-1. Check the troubleshooting section
-2. Review `logs/errors.log` for error details
-3. Open an issue with details about your environment
-
----
-
-**Made with ❤️ for the bug bounty and security research community**
-=======
-│   ├── all.txt
-│   └── live.txt
-├── urls/
-│   ├── wayback_all.txt
-│   └── wayback_params.txt
-├── nuclei/
-│   └── results.txt
-├── meta/
-│   └── info.txt
-└── report.html
-```
-
----
-
-## 🛠 System Requirements
-
-**Operating System:**
-- ✅ Kali Linux (Recommended)
-- ✅ Ubuntu / Debian
-- ✅ Parrot OS
-- ✅ Any Linux distribution with Bash 5.0+
-
-<<<<<<< HEAD
-**Required Tools:**
-=======
-### Security Tools
->>>>>>> 20fb5ff2941c17b3b04924a0ef2f159d593b2e1c
->>>>>>> 30f2c31b38a81bc6d931496adb9720f64d88bafd
-- subfinder
-- httpx
-- curl
-- Standard Linux utilities (grep, sed, wc, sort, uniq)
-
-**Optional Tools:**
-- nuclei (for vulnerability scanning)
-
----
-
-## � Installation Guide
-
-### Step 1: Clone the Repository
-
-```bash
-git clone https://github.com/AboudAdmin/ultimate_recon.git
-cd ultimate_recon
-```
-
-### Step 2: Make Script Executable
-
-```bash
-chmod +x ultimate-recon.sh
-```
-
-### Step 3: Install Dependencies
-
-**For Kali Linux / Debian / Ubuntu:**
-
-```bash
-# Update package lists
-sudo apt update
-
-# Install Go (if not already installed)
-sudo apt install -y golang-go
-
-# Add Go to PATH (add to ~/.bashrc or ~/.zshrc)
-export PATH=$PATH:$(go env GOPATH)/bin
-
-# Install required tools
-go install -v github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest
-go install -v github.com/projectdiscovery/httpx/cmd/httpx@latest
-
-# Install optional tool (nuclei)
-go install -v github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest
-
-# Update nuclei templates
-nuclei -update-templates
-```
-
-### Step 4: Verify Installation
-
-```bash
-./ultimate-recon.sh -h
-```
-
-If you see the help message, you're ready to go! 🎉
-
----
-
-## � Usage
-
-### Basic Scan
-
-```bash
-./ultimate-recon.sh -d example.com
-```
-
-### With Custom Output Directory
-
-```bash
-./ultimate-recon.sh -d example.com -o my_scan_results
-```
-
-### High-Performance Scan
-
-```bash
-./ultimate-recon.sh -d example.com -t 150
-```
-
-### Quiet Mode (For Automation)
-
-```bash
-./ultimate-recon.sh -d example.com -q
-```
-
-### Skip Nuclei Scan (Passive Only)
-
-```bash
-./ultimate-recon.sh -d example.com --no-nuclei
-```
-
-### Complete Example
-
-```bash
-./ultimate-recon.sh -d example.com -o bug_bounty_scan -t 100 -q
-```
-
----
-
-## 📋 Command-Line Options
-
-| Option | Description | Default |
-|--------|-------------|---------|
-| `-d, --domain DOMAIN` | Target domain (required) | - |
-| `-o, --output DIR` | Custom output directory | `recon_<domain>` |
-| `-t, --threads NUM` | Number of threads | `50` |
-| `-q, --quiet` | Minimal console output | `false` |
-| `--no-nuclei` | Skip Nuclei vulnerability scan | `false` |
-| `-h, --help` | Show help message | - |
-
----
-
-##  Output Structure
-
-After scanning a target, results are organized like this:
-
-```
-recon_example.com/
-├── subdomains/
-│   ├── all.txt              # All discovered subdomains
-│   └── live.txt             # Active HTTP/HTTPS hosts
-├── urls/
-│   ├── wayback_all.txt      # All Wayback Machine URLs
-│   └── wayback_params.txt   # URLs with parameters
-├── nuclei/
-│   └── results.txt          # Vulnerability findings
-├── logs/
-│   ├── scan.log             # Timestamped execution log
-│   └── errors.log           # Error tracking
-├── meta/
-│   └── info.txt             # Scan metadata
-└── report.html              # Interactive HTML report
-```
-
----
-
-## 📊 View the HTML Report
-
-Once the scan finishes:
-
-```bash
-# Using xdg-open (default browser)
-xdg-open recon_example.com/report.html
-
-# Using Firefox
-firefox recon_example.com/report.html
-
-# Using Chromium
-chromium recon_example.com/report.html
-```
-
----
-
-## 🎨 HTML Report Features
-
-- **📈 Statistics Dashboard** - Quick overview of scan results with visual cards
-- **🎨 Modern Dark Theme** - Professional gradient design
-- **📱 Responsive Design** - Works on desktop, tablet, and mobile
-- **🔽 Collapsible Sections** - Clean navigation through large datasets
-- **⏱️ Detailed Metadata** - Scan timeline, duration, and tool versions
-- **🎯 Severity Color Coding** - Quick identification of critical findings
-
----
-
-## 🔧 Workflow
-
-1. **Subdomain Enumeration** - Discovers all subdomains using subfinder
-2. **Live Host Probing** - Identifies active hosts with httpx
-3. **Vulnerability Scanning** - Runs nuclei security assessment (optional)
-4. **Historical URL Discovery** - Fetches URLs from Wayback Machine
-5. **Report Generation** - Creates comprehensive HTML report
-
----
-
-## 📝 Logging System
-
-All scans generate detailed logs:
-
-- **`logs/scan.log`** - Timestamped log of all operations
-- **`logs/errors.log`** - Dedicated error tracking for debugging
-
-**Example log entry:**
-```
-[2026-02-05 16:52:20] [INFO] Starting reconnaissance on example.com
-[2026-02-05 16:52:35] [SUCCESS] Found 42 subdomains
-[2026-02-05 16:53:10] [INFO] Found 28 live hosts
-```
-
----
-
-## 🎯 Best Practices
-
-1. **Start with default settings** for your first scan
-2. **Use quiet mode (`-q`)** when integrating with automation pipelines
-3. **Adjust threads (`-t`)** based on your network bandwidth
-4. **Skip Nuclei (`--no-nuclei`)** for quick passive reconnaissance
-5. **Review `errors.log`** if scans fail or produce unexpected results
-6. **Keep tools updated** for best results and latest templates
-
----
-
-## 🐛 Troubleshooting
-
-### "Missing required tool" error
-Install the missing tool using the suggested command in the error message.
-
-### Nuclei scan fails
-Check `logs/errors.log` for details. Common issues:
-- Network connectivity problems
-- Rate limiting by target
-- Outdated nuclei templates (run `nuclei -update-templates`)
-
-### No subdomains found
-- Verify domain spelling
-- Check if domain has public DNS records
-- Review `logs/errors.log` for API errors
-
-### HTML report doesn't open
-Ensure the scan completed successfully. Check for file permissions issues.
-
-### Permission denied error
-Make sure the script is executable: `chmod +x ultimate-recon.sh`
-
----
-
-## ⚠️ Important Notes & Disclaimer
-
-### Legal Notice
-This tool is created **for educational purposes and authorized testing only**.  
-Running it against systems without explicit permission is **illegal** and **unethical**.
-
-**ALWAYS:**
-- ✅ Obtain written authorization before scanning any target
-- ✅ Follow bug bounty program rules and scope
-- ✅ Respect rate limits and target infrastructure
-- ✅ Use responsibly and ethically
-
-**The author is NOT responsible for any misuse of this tool.**
-
-### Technical Notes
-- **Permissions Required**: Authorization to scan the target domain
-- **Rate Limiting**: Nuclei includes built-in rate limiting (150 req/s)
-- **Network Requirements**: Stable internet connection for external API calls
-- **Tool Versions**: Keep tools updated for best results
-
----
-
-## 🔮 Roadmap
-
-### Phase 2: Advanced Recon (Planned)
-- 🔗 Historical URL collection using gau and waybackurls
-- 📜 JavaScript file extraction and secret discovery
-- 🔍 Technology detection and WAF identification
-- 🌐 DNS record enumeration
-- 🔌 Port scanning with naabu
-
-### Phase 3: Framework-Level (Planned)
-- ⏯️ Resume capability for interrupted scans
-- 📄 JSON and Markdown export formats
-- 📸 Screenshot capture
-- 🎯 Subdomain takeover detection
-- 📊 Progress bars and ETA calculations
-
----
-
-## �‍💻 Author
-
-**Abdullah (AboudAdmin)**  
-Bug Bounty Hunter | Security Researcher  
-
-- GitHub: [https://github.com/AboudAdmin](https://github.com/AboudAdmin)
-- Project: [https://github.com/AboudAdmin/ultimate_recon](https://github.com/AboudAdmin/ultimate_recon)
-
----
-
-## ⭐ Support the Project
-
-If you find this tool useful:
-
-- ⭐ **Star the repository** to show your support
-- 🍴 **Fork it** and contribute improvements
-- 📢 **Share it** with the security community
-- � **Report issues** and suggest features
-- 💡 **Contribute** to future development
-
-<<<<<<< HEAD
----
+Contributions are welcome! Please feel free to submit a Pull Request.
 
 ## 📄 License
-
-MIT License - See [LICENSE](LICENSE) file for details
-
----
-
-## ⚡ Quick Start Checklist
-
-- [ ] Install required tools (subfinder, httpx)
-- [ ] Install optional tools (nuclei)
-- [ ] Make script executable (`chmod +x ultimate-recon.sh`)
-- [ ] Verify installation (`./ultimate-recon.sh -h`)
-- [ ] Test with a domain you own
-- [ ] Review the HTML report
-- [ ] Check the logs directory
+MIT License - See [LICENSE](LICENSE) file for details.
 
 ---
 
-**Made with ❤️ for the bug bounty and security research community**
-
-**Happy Hunting! 🎯**
-=======
-Happy Hunting 🎯
+**Made with ❤️ for the Bug Bounty Community**  
+*Happy Hunting! 🎯*

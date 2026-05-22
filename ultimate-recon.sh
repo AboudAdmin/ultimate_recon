@@ -214,15 +214,55 @@ format_elapsed_time() {
     printf "%02d:%02d:%02d" $hours $minutes $seconds
 }
 
-# Calculate request rate (simple estimation)
+# ================== ENHANCED METRICS WITH MOVING AVERAGE ==================
+
+# Moving average tracking
+RATE_WINDOW_SIZE=10
+RATE_HISTORY=()
+LAST_ITEM_COUNT=0
+LAST_RATE_CHECK=0
+
+# Calculate request rate with moving average
 calculate_rate() {
     local total_items=$((DASH_SUBDOMAINS + DASH_LIVE + DASH_URLS))
-    local start_epoch=$(date -d "$START_TIME" +%s 2>/dev/null || echo 0)
-    local current_epoch=$(date +%s)
-    local elapsed=$((current_epoch - start_epoch))
+    local current_time=$(date +%s)
     
-    if [[ $elapsed -gt 0 ]]; then
-        echo $((total_items / elapsed))
+    # Initialize on first call
+    if [[ $LAST_RATE_CHECK -eq 0 ]]; then
+        LAST_RATE_CHECK=$current_time
+        LAST_ITEM_COUNT=$total_items
+        echo "0"
+        return
+    fi
+    
+    # Calculate time delta
+    local time_delta=$((current_time - LAST_RATE_CHECK))
+    
+    # Only update if at least 1 second has passed
+    if [[ $time_delta -ge 1 ]]; then
+        local item_delta=$((total_items - LAST_ITEM_COUNT))
+        local current_rate=$((item_delta / time_delta))
+        
+        # Add to history
+        RATE_HISTORY+=("$current_rate")
+        
+        # Keep only last N values
+        if [[ ${#RATE_HISTORY[@]} -gt $RATE_WINDOW_SIZE ]]; then
+            RATE_HISTORY=("${RATE_HISTORY[@]:1}")
+        fi
+        
+        # Update tracking variables
+        LAST_RATE_CHECK=$current_time
+        LAST_ITEM_COUNT=$total_items
+    fi
+    
+    # Calculate moving average
+    if [[ ${#RATE_HISTORY[@]} -gt 0 ]]; then
+        local sum=0
+        for rate in "${RATE_HISTORY[@]}"; do
+            sum=$((sum + rate))
+        done
+        echo $((sum / ${#RATE_HISTORY[@]}))
     else
         echo "0"
     fi
@@ -267,7 +307,7 @@ draw_full_dashboard() {
     
     # Metrics section
     echo -e "${BRAND_CYAN}$BOX_V${NC}  ${BOLD}⚡ REAL-TIME METRICS${NC}                                                        ${BRAND_CYAN}$BOX_V${NC}"
-    printf "${BRAND_CYAN}$BOX_V${NC}  Rate: %3d req/s  │  Threads: %-3d  │  Status: %-20s  ${BRAND_CYAN}$BOX_V${NC}\n" "$rate" "$THREADS" "$(get_status_indicator)"
+    printf "${BRAND_CYAN}$BOX_V${NC}  Rate: %3d req/s ${DIM}(avg)${NC}  │  Threads: %-3d  │  Status: %-20s  ${BRAND_CYAN}$BOX_V${NC}\n" "$rate" "$THREADS" "$(get_status_indicator)"
     
     echo -e "${BRAND_CYAN}$BOX_V${NC}                                                                              ${BRAND_CYAN}$BOX_V${NC}"
     
@@ -407,6 +447,75 @@ set_dashboard_phase() {
     DASH_STATUS="active"
 }
 
+# ================== ASCII TRANSITION EFFECTS ==================
+
+# Animated phase transition
+show_phase_transition() {
+    local from_phase=$1
+    local to_phase=$2
+    local phase_name="$3"
+    
+    if [[ "$QUIET_MODE" == "true" ]]; then
+        return
+    fi
+    
+    clear
+    
+    # Progress bar animation
+    echo ""
+    echo -e "${BRAND_CYAN}╔══════════════════════════════════════════════════════╗${NC}"
+    echo -e "${BRAND_CYAN}║${NC}  ${BOLD}PHASE TRANSITION${NC}                                    ${BRAND_CYAN}║${NC}"
+    echo -e "${BRAND_CYAN}╠══════════════════════════════════════════════════════╣${NC}"
+    echo -e "${BRAND_CYAN}║${NC}                                                      ${BRAND_CYAN}║${NC}"
+    
+    # Show progress
+    local total_width=45
+    local completed=$((total_width * to_phase / 4))
+    local remaining=$((total_width - completed))
+    
+    local bar=""
+    bar+=$(printf "%.0s█" $(seq 1 $completed) 2>/dev/null)
+    bar+=$(printf "%.0s░" $(seq 1 $remaining) 2>/dev/null)
+    
+    echo -e "${BRAND_CYAN}║${NC}  ${PROGRESS}${bar}${NC}  ${BRAND_CYAN}║${NC}"
+    echo -e "${BRAND_CYAN}║${NC}                                                      ${BRAND_CYAN}║${NC}"
+    printf "${BRAND_CYAN}║${NC}  ${INFO}→${NC} Entering: ${BOLD}%-37s${NC} ${BRAND_CYAN}║${NC}\n" "$phase_name"
+    
+    # Animated dots
+    printf "${BRAND_CYAN}║${NC}  ${DIM}Loading"
+    for i in {1..5}; do
+        sleep 0.15
+        printf "."
+    done
+    echo -e "${NC}                                    ${BRAND_CYAN}║${NC}"
+    
+    echo -e "${BRAND_CYAN}║${NC}                                                      ${BRAND_CYAN}║${NC}"
+    echo -e "${BRAND_CYAN}╚══════════════════════════════════════════════════════╝${NC}"
+    echo ""
+    
+    sleep 0.5
+}
+
+# Pulsating text effect
+pulsate_text() {
+    local text="$1"
+    local count=${2:-3}
+    
+    for i in $(seq 1 $count); do
+        printf "\r${BOLD}${SUCCESS}%s${NC}" "$text"
+        sleep 0.3
+        printf "\r${DIM}%s${NC}" "$text"
+        sleep 0.3
+    done
+    printf "\r${BOLD}${SUCCESS}%s${NC}\n" "$text"
+}
+
+# Gradient text (simulate with multiple colors)
+print_gradient_text() {
+    local text="$1"
+    echo -e "${BRAND_CYAN}${text}${NC}"
+}
+
 #
 
 # ================== UX HELPER FUNCTIONS ==================
@@ -517,29 +626,49 @@ countdown() {
     fi
 }
 
-# ================== ENHANCED BANNER ==================
+# ================== ENHANCED BANNER WITH CUSTOM ASCII ART ==================
 print_banner() {
     if [[ "$QUIET_MODE" == "false" ]]; then
         clear
         echo -e "${BRAND_CYAN}"
         cat <<'EOF'
-    ██╗   ██╗██╗  ████████╗██╗███╗   ███╗ █████╗ ████████╗███████╗
-    ██║   ██║██║  ╚══██╔══╝██║████╗ ████║██╔══██╗╚══██╔══╝██╔════╝
-    ██║   ██║██║     ██║   ██║██╔████╔██║███████║   ██║   █████╗  
-    ██║   ██║██║     ██║   ██║██║╚██╔╝██║██╔══██║   ██║   ██╔══╝  
-    ╚██████╔╝███████╗██║   ██║██║ ╚═╝ ██║██║  ██║   ██║   ███████╗
-     ╚═════╝ ╚══════╝╚═╝   ╚═╝╚═╝     ╚═╝╚═╝  ╚═╝   ╚═╝   ╚══════╝
-        ██████╗ ███████╗ ██████╗ ██████╗ ███╗   ██╗              
-        ██╔══██╗██╔════╝██╔════╝██╔═══██╗████╗  ██║              
-        ██████╔╝█████╗  ██║     ██║   ██║██╔██╗ ██║              
-        ██╔══██╗██╔══╝  ██║     ██║   ██║██║╚██╗██║              
-        ██║  ██║███████╗╚██████╗╚██████╔╝██║ ╚████║              
-        ╚═╝  ╚═╝╚══════╝ ╚═════╝ ╚═════╝ ╚═╝  ╚═══╝              
+                           ___________ _
+                      __/   .::::.-'-(/-/)
+                    _/:  .::::.-' .-'\/\_`,
+                   /:  .::::./   -._-.  d\|
+                    /: (""""/ '.  (__/||
+                     \::).-'  -._  \/ \\/\|
+             __ _ .-'`)/  '-'. . '. |  (i_O
+         .-'      \       -'      '\|
+    _ _./      .-'|       '.  (    \\
+ .-'   :      '_  \         '-'\  /|/
+/      )\_      '- )_________.-|_/^\
+(   .-'   )-._-:  /        \(/\'-._ `.
+ (   )  _//_/|:  /          `\()   \_\
+  ( (   \()^_/)_/             )/      \\
+   )     \\ \(_)             //        )\
+         _o\ \\\            (o_       |__\
+         \ /  \\\__          )_\
+               ^)__\⠀⠀⠀⠀ 
 EOF
         echo -e "${NC}"
-        echo -e "        ${BRAND_PURPLE}${BOLD}v2.0${NC} ${DIM}|${NC} ${GRAY}Advanced Reconnaissance Framework${NC}"
-        echo -e "        ${DIM}by Abdullah (AboudAdmin)${NC}"
         echo ""
+        echo -e "        ${BOLD}${BRAND_CYAN}╔══════════════════════════════════════════════════════╗${NC}"
+        echo -e "        ${BOLD}${BRAND_CYAN}║${NC}  ${BRAND_PURPLE}${BOLD}ULTIMATE RECON FRAMEWORK${NC} ${BRAND_CYAN}${BOLD}v2.0${NC}              ${BRAND_CYAN}${BOLD}║${NC}"
+        echo -e "        ${BOLD}${BRAND_CYAN}║${NC}  ${DIM}Advanced Bug Bounty Reconnaissance Suite${NC}      ${BRAND_CYAN}${BOLD}║${NC}"
+        echo -e "        ${BOLD}${BRAND_CYAN}╚══════════════════════════════════════════════════════╝${NC}"
+        echo -e "        ${DIM}by Abdullah (AboudAdmin)${NC}"
+        echo "" 
+        
+        # Animated loading effect
+        printf "        ${PROGRESS}◉${NC} Initializing reconnaissance suite"
+        for i in {1..3}; do
+            sleep 0.2
+            printf "."
+        done
+        echo ""
+        echo ""
+        
         transition_delay
     fi
 }
@@ -633,11 +762,13 @@ ${YELLOW}Optional:${NC}
   -o, --output DIR          Custom output directory (default: recon_<domain>)
   -t, --threads NUM         Number of threads (default: 50)
   -q, --quiet               Minimal console output
+  -i, --interactive         Interactive mode (choose specific phases)
   --no-nuclei               Skip Nuclei vulnerability scan
   -h, --help                Show this help message
 
 ${YELLOW}Examples:${NC}
   ./ultimate-recon.sh -d example.com
+  ./ultimate-recon.sh -d example.com -i
   ./ultimate-recon.sh -d example.com -o my_scan -t 100
   ./ultimate-recon.sh -d example.com --quiet --no-nuclei
 
@@ -707,6 +838,10 @@ parse_arguments() {
                 ;;
             -q|--quiet)
                 QUIET_MODE=true
+                shift
+                ;;
+            -i|--interactive)
+                # Interactive flag handled in main
                 shift
                 ;;
             --no-nuclei)
@@ -1005,6 +1140,79 @@ fetch_wayback_urls() {
         touch urls/wayback_all.txt urls/wayback_params.txt
         return 1
     fi
+}
+
+# ================== FILE LOCKING UTILITIES ==================
+
+# Create lock file with retry logic
+acquire_file_lock() {
+    local file=$1
+    local lock_file="${file}.lock"
+    local max_retries=10
+    local retry=0
+    
+    while [[ $retry -lt $max_retries ]]; do
+        if mkdir "$lock_file" 2>/dev/null; then
+            # Lock acquired
+            echo $$ > "${lock_file}/pid"
+            return 0
+        fi
+        
+        # Check if lock is stale (>30 seconds old)
+        if [[ -f "${lock_file}/pid" ]]; then
+            local lock_pid=$(cat "${lock_file}/pid" 2>/dev/null)
+            if ! kill -0 "$lock_pid" 2>/dev/null; then
+                # Process dead, remove stale lock
+                rm -rf "$lock_file"
+                continue
+            fi
+        fi
+        
+        retry=$((retry + 1))
+        sleep 0.1
+    done
+    
+    log_warning "Failed to acquire lock for $file after $max_retries attempts"
+    return 1
+}
+
+# Release lock file
+release_file_lock() {
+    local file=$1
+    local lock_file="${file}.lock"
+    
+    if [[ -d "$lock_file" ]]; then
+        rm -rf "$lock_file"
+    fi
+}
+
+# Safe file append with locking
+safe_append_line() {
+    local file=$1
+    local line=$2
+    
+    if acquire_file_lock "$file"; then
+        echo "$line" >> "$file"
+        release_file_lock "$file"
+        return 0
+    else
+        return 1
+    fi
+}
+
+# Safe file read with locking
+safe_read_count() {
+    local file=$1
+    local count=0
+    
+    if acquire_file_lock "$file"; then
+        if [[ -f "$file" ]]; then
+            count=$(wc -l < "$file" 2>/dev/null || echo "0")
+        fi
+        release_file_lock "$file"
+    fi
+    
+    echo "$count"
 }
 
 # ================== METADATA COLLECTION ==================
@@ -1486,10 +1694,84 @@ print_summary() {
     fi
 }
 
+# ================== INTERACTIVE MODE ==================
+
+show_interactive_menu() {
+    clear
+    echo -e "${BRAND_CYAN}╔══════════════════════════════════════════════════╗${NC}"
+    echo -e "${BRAND_CYAN}║${NC}  ${BOLD}INTERACTIVE RECONNAISSANCE CONTROL${NC}             ${BRAND_CYAN}║${NC}"
+    echo -e "${BRAND_CYAN}╠══════════════════════════════════════════════════╣${NC}"
+    echo -e "${BRAND_CYAN}║${NC}                                                  ${BRAND_CYAN}║${NC}"
+    echo -e "${BRAND_CYAN}║${NC}  ${SUCCESS}1${NC}. Run Full Reconnaissance Scan                ${BRAND_CYAN}║${NC}"
+    echo -e "${BRAND_CYAN}║${NC}  ${SUCCESS}2${NC}. Phase 1: Subdomain Enumeration Only        ${BRAND_CYAN}║${NC}"
+    echo -e "${BRAND_CYAN}║${NC}  ${SUCCESS}3${NC}. Phase 2: Live Host Detection Only          ${BRAND_CYAN}║${NC}"
+    echo -e "${BRAND_CYAN}║${NC}  ${SUCCESS}4${NC}. Phase 3: Nuclei Security Scan Only         ${BRAND_CYAN}║${NC}"
+    echo -e "${BRAND_CYAN}║${NC}  ${SUCCESS}5${NC}. Phase 4: Wayback URL Collection Only       ${BRAND_CYAN}║${NC}"
+    echo -e "${BRAND_CYAN}║${NC}  ${WARNING}6${NC}. Re-scan Specific Target                    ${BRAND_CYAN}║${NC}"
+    echo -e "${BRAND_CYAN}║${NC}  ${ERROR}7${NC}. Exit                                        ${BRAND_CYAN}║${NC}"
+    echo -e "${BRAND_CYAN}║${NC}                                                  ${BRAND_CYAN}║${NC}"
+    echo -e "${BRAND_CYAN}╚══════════════════════════════════════════════════╝${NC}"
+    echo ""
+    echo -ne "${PROGRESS}Select option [1-7]:${NC} "
+}
+
+run_interactive_mode() {
+    while true; do
+        show_interactive_menu
+        read -r choice
+        
+        case $choice in
+            1)
+                echo -e "${SUCCESS}✓${NC} Starting full reconnaissance scan..."
+                sleep 1
+                return 0
+                ;;
+            2)
+                echo -e "${SUCCESS}✓${NC} Running Phase 1 only..."
+                INTERACTIVE_PHASE=1
+                return 0
+                ;;
+            3)
+                echo -e "${SUCCESS}✓${NC} Running Phase 2 only..."
+                INTERACTIVE_PHASE=2
+                return 0
+                ;;
+            4)
+                echo -e "${SUCCESS}✓${NC} Running Phase 3 only..."
+                INTERACTIVE_PHASE=3
+                return 0
+                ;;
+            5)
+                echo -e "${SUCCESS}✓${NC} Running Phase 4 only..."
+                INTERACTIVE_PHASE=4
+                return 0
+                ;;
+            6)
+                echo -e "${WARNING}⚡${NC} Re-scan mode"
+                echo -ne "Enter subdomain to re-scan: "
+                read -r rescan_target
+                RESCAN_TARGET="$rescan_target"
+                return 0
+                ;;
+            7)
+                echo -e "${INFO}Exiting...${NC}"
+                exit 0
+                ;;
+            *)
+                echo -e "${ERROR}Invalid option. Please try again.${NC}"
+                sleep 1
+                ;;
+        esac
+    done
+}
+
 # ================== CLEANUP FUNCTION ==================
 cleanup() {
     # Stop dashboard if active
     stop_dashboard
+    
+    # Clean up any lock files
+    find . -name "*.lock" -type d -exec rm -rf {} + 2>/dev/null || true
     
     if [[ "$QUIET_MODE" == "false" ]]; then
         engage_msg "Finalizing scan..."
@@ -1502,9 +1784,22 @@ trap cleanup EXIT INT TERM
 main() {
     START_TIME=$(date '+%Y-%m-%d %H:%M:%S')
     
+    # Check for interactive flag
+    local interactive_mode=false
+    for arg in "$@"; do
+        if [[ "$arg" == "-i" ]] || [[ "$arg" == "--interactive" ]]; then
+            interactive_mode=true
+        fi
+    done
+    
     parse_arguments "$@"
     
     print_banner
+    
+    # Interactive mode prompt if requested or no domain specified
+    if [[ "$interactive_mode" == "true" ]]; then
+        run_interactive_mode
+    fi
     
     engage_msg "🎯 Target locked: ${BOLD}$DOMAIN${NC}"
     transition_delay
@@ -1522,20 +1817,32 @@ main() {
     sleep 2  # Give dashboard time to initialize
     
     # Phase 1: Subdomain Enumeration
-    set_dashboard_phase 1 "Infrastructure Discovery" "Mapping attack surface..."
-    enumerate_subdomains
+    if [[ -z "$INTERACTIVE_PHASE" ]] || [[ "$INTERACTIVE_PHASE" -eq 1 ]]; then
+        show_phase_transition 0 1 "Infrastructure Discovery"
+        set_dashboard_phase 1 "Infrastructure Discovery" "Mapping attack surface..."
+        enumerate_subdomains
+    fi
     
     # Phase 2: Live Host Detection
-    set_dashboard_phase 2 "Active Host Detection" "Detecting active infrastructure..."
-    probe_live_hosts
+    if [[ -z "$INTERACTIVE_PHASE" ]] || [[ "$INTERACTIVE_PHASE" -eq 2 ]]; then
+        show_phase_transition 1 2 "Active Host Detection"
+        set_dashboard_phase 2 "Active Host Detection" "Detecting active infrastructure..."
+        probe_live_hosts
+    fi
     
     # Phase 3: Vulnerability Scanning
-    set_dashboard_phase 3 "Security Assessment" "Analyzing security posture..."
-    run_nuclei_scan
+    if [[ -z "$INTERACTIVE_PHASE" ]] || [[ "$INTERACTIVE_PHASE" -eq 3 ]]; then
+        show_phase_transition 2 3 "Security Assessment"
+        set_dashboard_phase 3 "Security Assessment" "Analyzing security posture..."
+        run_nuclei_scan
+    fi
     
     # Phase 4: Historical Data
-    set_dashboard_phase 4 "Historical Data Collection" "Excavating archived intelligence..."
-    fetch_wayback_urls
+    if [[ -z "$INTERACTIVE_PHASE" ]] || [[ "$INTERACTIVE_PHASE" -eq 4 ]]; then
+        show_phase_transition 3 4 "Historical Data Collection"
+        set_dashboard_phase 4 "Historical Data Collection" "Excavating archived intelligence..."
+        fetch_wayback_urls
+    fi
     
     # Stop dashboard before final output
     stop_dashboard
