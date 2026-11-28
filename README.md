@@ -1,89 +1,162 @@
-<div align="center">
-
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
-  <img src="docs/assets/logo-light.svg" alt="Ultimate Recon" width="430">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg">
+  <img src="docs/assets/banner-light.svg" alt="Ultimate Recon: attack surface reconnaissance that ranks what to test first" width="100%">
 </picture>
 
-### Attack surface reconnaissance that ranks what to test first.
-
-Subdomain enumeration, DNS resolution, HTTP probing, URL and JavaScript analysis for bug bounty and OSINT work.<br>
-Every lead comes with a score, the reasons behind it, a next step and the evidence, plus what changed since the last run.
-
-<br>
-
-[Why](#why-ultimate-recon) ·
-[How it works](#how-it-works) ·
-[Install](#installation) ·
-[Quick start](#quick-start) ·
-[Usage](#usage) ·
-[Report](#the-report) ·
-[Scoring](#scoring) ·
-[Disclaimer](#legal-disclaimer)
-
-<br>
-
-![Bash 4+](https://img.shields.io/badge/bash-4%2B-1f2328?style=flat-square&logo=gnubash&logoColor=white)
-![Python 3.8+ standard library](https://img.shields.io/badge/python-3.8%2B%20%C2%B7%20stdlib%20only-1f2328?style=flat-square&logo=python&logoColor=white)
-![Linux · macOS · WSL](https://img.shields.io/badge/runs%20on-Linux%20%C2%B7%20macOS%20%C2%B7%20WSL-1f2328?style=flat-square)
-
-</div>
-
-<br>
-
 <p align="center">
-  <img src="docs/images/report-overview.png" alt="report.html overview: headline numbers, top leads, findings by kind, HTTP status and technologies" width="900">
-  <br>
-  <sub>The offline <code>report.html</code> dashboard, rendered from the synthetic 20,000-host test workspace (generated data).</sub>
+  <a href="#how-it-works">How it works</a> &nbsp;·&nbsp;
+  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
+  <a href="#profiles">Profiles</a> &nbsp;·&nbsp;
+  <a href="#the-report">Report</a> &nbsp;·&nbsp;
+  <a href="docs/USAGE.md">Usage reference</a> &nbsp;·&nbsp;
+  <a href="#legal-disclaimer">Disclaimer</a>
 </p>
 
-> [!IMPORTANT]
-> **For authorized testing only.** Active stages send traffic to the target. Run them only against assets you have
-> explicit permission to test, within the program's rules. See the [legal disclaimer](#legal-disclaimer).
+<p align="center">
+  <img alt="Bash 4+" src="https://img.shields.io/badge/bash-4%2B-2b56c9?style=flat-square&logo=gnubash&logoColor=white">
+  <img alt="Python 3.8+, standard library only" src="https://img.shields.io/badge/python-3.8%2B%20·%20stdlib%20only-2b56c9?style=flat-square&logo=python&logoColor=white">
+  <img alt="Runs on Linux, macOS and WSL" src="https://img.shields.io/badge/runs%20on-linux%20·%20macos%20·%20wsl-2b56c9?style=flat-square">
+</p>
 
 <br>
 
-## Why Ultimate Recon
+**Ultimate Recon** is an attack surface discovery pipeline for bug bounty hunters and security teams. It chains
+established tools for subdomain enumeration, DNS resolution, HTTP probing, crawling and JavaScript analysis. One
+analysis step then turns their output into a short, ranked list of leads. Each lead has a score, the reasons behind
+it, a next step and the evidence, and you can see what changed since your last run.
 
-Recon tools are very good at *finding* things. The hard part comes afterwards: tens of thousands of lines of
-subdomains, probes and URLs, and no clear place to start. Ultimate Recon keeps the proven open-source scanners and
-adds the missing step on top of them.
+> [!IMPORTANT]
+> **For authorized testing only.** Active stages send traffic to the target. Use them only on assets you have explicit
+> permission to test. Read the [legal disclaimer](#legal-disclaimer).
+
+<br>
+
+## Ranked. Explained. Remembered.
 
 <table>
 <tr>
 <td width="33%" valign="top">
 
-**Ranked**<br>
-<sub>Noise is removed before you see anything. Wildcard DNS answers are filtered, look-alike hosts are collapsed into
-clusters, and parked pages are pushed down. What's left is sorted by a 0–100 score.</sub>
+### Ranked
+Wildcard DNS answers are filtered, look-alike hosts collapse into clusters and parked pages sink. What's left is
+sorted by a 0–100 score.
 
 </td>
 <td width="33%" valign="top">
 
-**Explained**<br>
-<sub>Every score is the sum of named rules, such as <code>+25 Jenkins exposed</code>. Each lead lists those reasons,
-a concrete next step and evidence pointers like <code>raw/http.jsonl#L3</code>.</sub>
+### Explained
+Every point has a named reason, such as `+25 Jenkins exposed`. Each lead also gets a next step and evidence pointers
+like `raw/http.jsonl#L3`.
 
 </td>
 <td width="33%" valign="top">
 
-**Remembered**<br>
-<sub>Each run is compared with everything seen before. <code>new.md</code> and the notifications contain only new
-hosts, URLs and findings, so a run every six hours from cron stays readable.</sub>
+### Remembered
+Each run is compared with everything seen before. `new.md` and the notifications contain only what is new, so a run
+from cron stays readable.
 
 </td>
 </tr>
 </table>
 
-## See it run
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/report-overview.png">
+  <img src="docs/images/report-overview-light.png" alt="report.html overview: headline numbers, top leads with reasons, findings by kind, HTTP status and technologies" width="100%">
+</picture>
+<p align="center"><sub>The offline <code>report.html</code> dashboard on the synthetic 20,000-host test workspace (generated data).</sub></p>
+
+<br>
+
+## How it works
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/pipeline-dark.svg">
+  <img src="docs/assets/pipeline-light.svg" alt="Pipeline: scope.txt feeds the recon.sh stages (discover, probe, extract, check); raw output goes to lib/analyze.py, which uses state/ and writes TRIAGE.md, report.html, new.md and hosts.csv" width="100%">
+</picture>
+
+Bash runs the tools and keeps their untouched output in `raw/`. One Python module, which uses only the standard
+library, does every merge, filter, score and diff. A run can therefore be resumed with `--resume`, and the analysis
+can be redone without any traffic using `--analyze-only`. A missing tool never stops a run: its stage is skipped or
+uses a fallback, and `TRIAGE.md` says so.
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+**Discover**<br>
+<sub>Passive subdomains and certificate transparency logs, A/AAAA/CNAME resolution, wildcard filtering, permutations,
+ASN ranges limited to your scope's CIDRs.</sub><br>
+<sub><code>subfinder</code> <code>crt.sh</code> <code>dnsx</code> <code>alterx</code> <code>asnmap</code></sub>
+
+</td>
+<td width="33%" valign="top">
+
+**Probe**<br>
+<sub>Status, title, technologies, CDN and favicon hash. Look-alike hosts are clustered, so only one representative per
+cluster is crawled. Archived URLs are normalised and sorted into categories.</sub><br>
+<sub><code>httpx</code> <code>katana</code> <code>urlfinder</code> <code>gau</code> <code>Wayback</code></sub>
+
+</td>
+<td width="33%" valign="top">
+
+**Extract**<br>
+<sub>JavaScript is fetched once per file. Endpoints are credited to the page that loaded the script, and secrets are
+redacted. New hostnames found there are fed back into resolution. Hidden parameters are opt-in.</sub><br>
+<sub><code>jsluice</code> <code>regex fallback</code> <code>Arjun</code></sub>
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**Check**<br>
+<sub>Dangling-CNAME takeover candidates, nuclei with technology-selected templates on cluster representatives only,
+name-guessed S3/GCS buckets, screenshots.</sub><br>
+<sub><code>nuclei</code> <code>gowitness</code></sub>
+
+</td>
+<td valign="top">
+
+**Prioritize**<br>
+<sub>Named scoring rules with weights, from <code>+50</code> for a dangling CNAME to a known provider down to
+<code>−30</code> for a parked page. Every lead has next steps and evidence.</sub><br>
+<sub><code>TRIAGE.md</code> <code>report.html</code> <code>hosts.csv</code></sub>
+
+</td>
+<td valign="top">
+
+**Track**<br>
+<sub>Append-only memory of hosts, URLs and findings. Changes are written to their own file, and only new high-signal
+items trigger alerts.</sub><br>
+<sub><code>new.md</code> <code>notify</code> <code>webhook</code></sub>
+
+</td>
+</tr>
+</table>
+
+<br>
+
+## Quick start
+
+Requires Bash 4+, Python 3.8+ and curl on Linux, macOS or WSL. Everything else is optional.
+
+```bash
+git clone https://github.com/AboudAdmin/ultimate_recon.git && cd ultimate_recon
+./install.sh                                    # Go 1.24+ and the ProjectDiscovery tools, jsluice, gowitness
+printf '*.example.com\nexample.com\n!corp.example.com\n' > scope.txt
+./recon.sh -d example.com -s scope.txt --header 'X-Bug-Bounty: yourhandle'
+```
 
 <p align="center">
-  <img src="docs/assets/terminal-standard-run.svg" alt="Terminal output of a standard recon.sh run: ten stages with timings, then paths to TRIAGE.md, report.html, new.md and hosts.csv" width="860">
+  <img src="docs/assets/terminal-standard-run.svg" alt="Terminal output of a standard run: ten numbered stages with timings, then the paths to TRIAGE.md, report.html, new.md and hosts.csv" width="860">
   <br>
-  <sub>Real <code>recon.sh</code> output from a standard run against the offline test stubs in <code>tests/stubs</code>; workspace paths shortened.</sub>
+  <sub>Real output of that command against the offline test stubs in <code>tests/stubs</code>; workspace paths shortened.</sub>
 </p>
 
-The same run's `TRIAGE.md` starts like this:
+<details>
+<summary><b>What the resulting <code>TRIAGE.md</code> looks like</b></summary>
+
+<br>
 
 ```markdown
 ## 1. gone.example.com   score 50
@@ -91,405 +164,113 @@ The same run's `TRIAGE.md` starts like this:
 - Next: Confirm with `dig CNAME <host>`; check the provider's claim rules (can-i-take-over-xyz). Claim only if the program allows a PoC.
 - Evidence: `raw/dns_clean.jsonl#L5`
 
-## 2. https://app.example.com   score 40
-- +20 possible AWSAccessKey in JS (unverified)
-- +10 redirect-like params: next
-- +10 2 endpoints only seen in JS
-- Next: Hidden endpoints from JS: test them for missing authorization.
-- Evidence: `raw/http.jsonl#L2`
-
 ## 3. https://jenkins.staging.example.com   score 40
 - +25 Jenkins exposed
 - +15 non-prod environment name
 - 200 · title "Dashboard \[Jenkins\]" · tech: Jenkins:2.346
 - Next: Compare with production: debug endpoints, verbose errors, weaker auth.
+- Evidence: `raw/http.jsonl#L3`
 ```
-
-## How it works
-
-Bash runs the tools. One Python module, which uses only the standard library, does all the thinking.
-
-```mermaid
-flowchart LR
-    S[/scope.txt/] --> R
-    subgraph R["recon.sh: run tools, enforce scope at every stage"]
-        direction LR
-        D[Discovery<br>subfinder · crt.sh · dnsx · alterx · asnmap] --> W[Web<br>httpx · katana · urlfinder / gau / Wayback]
-        W --> J[Content<br>JS fetch · jsluice · URL liveness · Arjun]
-        J --> C[Checks<br>takeover · nuclei · buckets · gowitness]
-    end
-    R -->|untouched output| RAW[(raw/)]
-    RAW --> A["lib/analyze.py<br>parse · filter · cluster · score · diff"]
-    ST[(state/<br>everything seen before)] <--> A
-    A --> T[TRIAGE.md]
-    A --> H[report.html]
-    A --> N[new.md · hosts.csv<br>urls-interesting.txt]
-    A -.->|new high-signal items| NT[notify / webhook]
-```
-
-The stage order is:
-
-```text
-passive → [asn] → resolve → [permute] → probe → [ports] → archive → crawl → js → feedback
-        → urlcheck → [params] → takeover → [buckets] → [nuclei] → [screens] → analyze → [llm]
-```
-
-<sub>Bracketed stages come from the <code>deep</code> profile or opt-in flags.</sub> Because every stage writes its raw
-output to `raw/`, a run can be resumed (`--resume`), and the analysis can be re-run with no traffic at all
-(`--analyze-only`).
-
-## Features
-
-<table>
-<tr><th align="left" width="22%">Area</th><th align="left">What it does</th><th align="left" width="24%">Uses <sub>(fallback)</sub></th></tr>
-<tr><td><b>Subdomain enumeration</b></td><td>Passive sources plus certificate transparency logs, filtered through the scope file.</td><td>subfinder, crt.sh <sub>(crt.sh only)</sub></td></tr>
-<tr><td><b>DNS resolution</b></td><td>A / AAAA / CNAME records, plus a separate pass that keeps the NXDOMAIN answers needed for takeover checks.</td><td>dnsx <sub>(Python resolver)</sub></td></tr>
-<tr><td><b>Wildcard filtering</b></td><td>Random-label probes per parent zone; answers explained by a wildcard are dropped, compared per address family.</td><td>built in</td></tr>
-<tr><td><b>Permutations</b> <sub>deep</sub></td><td>Name permutations capped at 20,000, then resolved and wildcard-filtered.</td><td>alterx</td></tr>
-<tr><td><b>ASN expansion</b> <sub>--asn</sub></td><td>Only IPs inside the scope's CIDRs are probed; other ranges are listed for review, never scanned. PTR names join the subdomain list.</td><td>asnmap, dnsx</td></tr>
-<tr><td><b>HTTP probing</b></td><td>Status, title, technologies, server, CDN, length, body hash, favicon hash, redirect target.</td><td>httpx</td></tr>
-<tr><td><b>Host clustering</b></td><td>Look-alike services (same status, title, favicon, server, size class) collapse into one cluster. Only the representative is crawled and scanned.</td><td>built in</td></tr>
-<tr><td><b>Extra ports</b> <sub>deep</sub></td><td>Common alternative web ports, on non-CDN hosts only.</td><td>httpx</td></tr>
-<tr><td><b>URL discovery</b></td><td>Archived URLs and crawled endpoints. Static files are dropped, IDs and values collapsed, and URLs sorted into <i>sensitive · docs · api · redirect · params</i>. Only that subset is checked for liveness.</td><td>urlfinder <sub>(gau, then Wayback CDX)</sub>, katana</td></tr>
-<tr><td><b>JavaScript intelligence</b></td><td>Scripts fetched once (SHA-256 dedupe, size/time/rate limits, libraries skipped). Endpoints are credited to the page that loaded them, not the CDN. Secrets are redacted in every report.</td><td>jsluice <sub>(regex fallback)</sub></td></tr>
-<tr><td><b>Feedback loop</b></td><td>New in-scope hostnames found in URLs and JS are resolved and probed once.</td><td>built in</td></tr>
-<tr><td><b>Takeover candidates</b></td><td>Dangling CNAMEs matched against known providers, and nuclei takeover templates on third-party CNAMEs.</td><td>nuclei <sub>(DNS-only check)</sub></td></tr>
-<tr><td><b>Targeted scanning</b> <sub>--nuclei · deep</sub></td><td>Technology-selected templates (<code>-as</code>), cluster representatives only, <code>info</code> excluded.</td><td>nuclei</td></tr>
-<tr><td><b>Hidden parameters</b> <sub>--params</sub></td><td>Up to 20 top-scored endpoints, using the same rate limit and headers.</td><td>Arjun</td></tr>
-<tr><td><b>Cloud buckets</b> <sub>--buckets</sub></td><td>S3 / GCS names guessed from the scope roots. Requests go to AWS and Google only, and results are marked <i>ownership unverified</i>.</td><td>built in</td></tr>
-<tr><td><b>Screenshots</b> <sub>deep</sub></td><td>Cluster representatives only, linked from each lead.</td><td>gowitness</td></tr>
-<tr><td><b>Change detection</b></td><td>Append-only memory of hosts, URLs and findings. "New" raises a lead's score; <code>new.md</code> lists only deltas.</td><td>built in</td></tr>
-<tr><td><b>Notifications</b></td><td>Only new high-signal items, never on the first run.</td><td>notify, or any JSON webhook</td></tr>
-<tr><td><b>LLM summary</b> <sub>--llm-summary</sub></td><td><code>SUMMARY.md</code> written from the already-redacted <code>TRIAGE.md</code>. Local by default.</td><td>Ollama, or the Anthropic API</td></tr>
-</table>
-
-Missing tools never stop a run. The stage is skipped or degraded, and `TRIAGE.md` lists the gap under *Data quality*.
-
-## Installation
-
-**1. Requirements**: Bash 4+, Python 3.8+ and curl on Linux, macOS or WSL. Python is the only hard requirement.
-
-**2. Clone and install the tools**
-
-```bash
-git clone https://github.com/AboudAdmin/ultimate_recon.git
-cd ultimate_recon
-./install.sh             # apt/dnf/brew packages, Go 1.24+ if needed, then the Go tools
-./install.sh --minimal   # only subfinder, dnsx and httpx
-```
-
-`install.sh` installs **subfinder, dnsx, httpx, katana, urlfinder, alterx, nuclei, notify, gowitness and jsluice**.
-jsluice is built with `CGO_ENABLED=1` and needs gcc.
-
-**3. Add API keys and check the setup**
-
-```bash
-$EDITOR ~/.config/subfinder/provider-config.yaml   # passive coverage is much lower without keys
-./examples.sh                                     # example commands + which tools are installed
-```
-
-<details>
-<summary><b>Optional tools the installer does not install</b></summary>
-
-<br>
-
-| Tool | Needed for | Install |
-|---|---|---|
-| [gau](https://github.com/lc/gau) | alternative archived-URL source | see its README |
-| [asnmap](https://github.com/projectdiscovery/asnmap) | `--asn` | needs a ProjectDiscovery Cloud key: `asnmap -auth` |
-| [Arjun](https://github.com/s0md3v/Arjun) | `--params` | `pip install arjun` |
-| [Ollama](https://ollama.com) | `--llm-summary` (default provider) | see its site |
 
 </details>
 
-<details>
-<summary><b>What happens when a tool is missing</b></summary>
+Add subfinder API keys to `~/.config/subfinder/provider-config.yaml`, because passive coverage depends on them. To
+see which tools are installed, run `./examples.sh`.
 
 <br>
 
-| Tool | Without it |
-|---|---|
-| subfinder | crt.sh only |
-| dnsx | Python resolver: no AAAA, no dangling-CNAME data |
-| httpx (ProjectDiscovery) | web stages skipped |
-| katana | no crawl |
-| urlfinder / gau | bounded Wayback CDX query |
-| jsluice | regex extraction |
-| nuclei | DNS-only takeover check |
-| alterx · gowitness · notify · asnmap · Arjun | that stage is skipped |
+## Profiles
 
-</details>
+| | Profile | Adds | Traffic to the target |
+|:-:|---|---|---|
+| ○ | `passive` | subdomains, DNS, archived URLs | **None.** Third-party sources and DNS only; no scope file needed |
+| ◐ | `standard` *(default)* | probing, crawling, JavaScript, URL checks, takeover candidates | Moderate, rate-limited |
+| ● | `deep` | permutations, extra ports, nuclei, screenshots | Highest |
 
-## Quick start
+Opt-in flags: `--nuclei` · `--asn` · `--params` · `--buckets` · `--llm-summary` · `--notify` / `--webhook`.
+Politeness flags apply to every active tool: `--rate`, `--threads`, `--header`, `--ua`.
 
 ```bash
-# 1. Write the program's scope
-printf '*.example.com\nexample.com\n!corp.example.com\n' > scope.txt
-
-# 2. Run the default profile, identifying yourself to the program
-./recon.sh -d example.com -s scope.txt --header 'X-Bug-Bounty: yourhandle'
-
-# 3. Start with the ranked leads, or open the dashboard in a browser
-less recon_example.com/TRIAGE.md
+./recon.sh -d example.com -p passive                        # no traffic to the target
+./recon.sh -d example.com -s scope.txt -p deep --nuclei     # everything, plus targeted nuclei
+./recon.sh -d example.com --resume                          # continue an interrupted run
+./recon.sh -d example.com --analyze-only                    # re-score from raw/, no network
 ```
 
-## Usage
-
-### Profiles
-
-| Profile | Stages | Traffic to the target |
-|---|---|---|
-| `passive` | passive · resolve · archive · analyze | **None.** Third-party sources and DNS only; no scope file needed |
-| `standard` *(default)* | passive · resolve · probe · archive · crawl · js · feedback · urlcheck · takeover · analyze | Probing, crawling, fetching JS |
-| `deep` | standard + permute · ports · nuclei · screens | More: permutations, extra ports, nuclei, screenshots |
-
-Opt-in flags add `--asn`, `--buckets`, `--params`, `--nuclei` and `--llm-summary`. `--nuclei`, `--buckets` and
-`--params` are refused with `-p passive`.
-
-### Recipes
-
-```bash
-./recon.sh -d example.com -p passive                          # no traffic to the target
-./recon.sh -d example.com -s scope.txt -p deep --nuclei       # permutations, ports, nuclei, screenshots
-./recon.sh -d example.com -s scope.txt --rate 10 --threads 5  # slower and gentler
-./recon.sh -d example.com -s scope.txt --params --buckets     # add parameter discovery and bucket checks
-./recon.sh -d example.com --resume                            # continue an interrupted run
-./recon.sh -d example.com --analyze-only                      # re-score and re-render, no network traffic
-./recon.sh -d example.com -s scope.txt --only probe,crawl     # selected stages on an existing workspace
-```
-
-### Scope file
-
-The scope file is enforced at every stage boundary: subdomains, resolved hosts, permutations, probe input, URLs,
-JavaScript pages and nuclei input.
-
-```text
-# comments start with '#'; only the first token of each line is read
-*.example.com            every subdomain of example.com (not the apex itself)
-example.com              the apex, listed separately
-api.example.org          exactly this host
-203.0.113.0/24           IPs and CIDRs, IPv4 and IPv6 (also used by --asn)
-!corp.example.com        exclusion ('-corp.example.com' works too)
-!*.internal.example.com  excluded subtree
-```
-
-- URLs and trailing notes are accepted, so [bbscope](https://github.com/sw33tLie/bbscope) output can be saved
-  straight to `scope.txt`. Review it first, because platform scope tables are inconsistent.
-- `-d` can be omitted when the file has a `*.domain` line; the first one is used.
-- Without `-s`, only `-p passive` runs. It generates `*.domain` + `domain` and refuses every active stage with that
-  generated scope.
-
-<details>
-<summary><b>All command-line options</b> <sub>(from <code>./recon.sh --help</code>)</sub></summary>
+Every option, the scope syntax, `recon.conf`, environment variables and cron monitoring are covered in the
+**[usage reference](docs/USAGE.md)**.
 
 <br>
-
-| Option | Description |
-|---|---|
-| `-d, --domain DOMAIN` | Root domain (optional if the scope file has a `*.root` line) |
-| `-s, --scope FILE` | Scope file; required for every profile except `passive` |
-| `-o, --output DIR` | Workspace directory (default `recon_<domain>`) |
-| `-p, --profile NAME` | `passive`, `standard` (default) or `deep` |
-| `--nuclei` | Targeted nuclei (`-as`, cluster representatives only) |
-| `--asn` | ASN / IP-range expansion (in-scope CIDRs only) |
-| `--buckets` | Name-guessed S3 / GCS bucket checks |
-| `--params` | Hidden-parameter discovery on top-scored endpoints |
-| `--llm-summary` | Write `SUMMARY.md` with an LLM |
-| `--only LIST` · `--skip LIST` | Run only, or skip, these stages (comma-separated) |
-| `--resume` | Continue an interrupted run, skipping finished stages |
-| `--analyze-only` | Re-score and re-render from `raw/`, no network traffic |
-| `--rate N` | Max requests per second (default 50) |
-| `--threads N` | Concurrency (default 25, max 500) |
-| `--header 'K: V'` | Extra header for every active tool |
-| `--ua STRING` | User-Agent |
-| `--top N` | Leads listed in `TRIAGE.md` (default 25) |
-| `--notify` | Send new high-signal items with ProjectDiscovery notify |
-| `--webhook URL` | Send them as JSON `{content, text}` to a Slack/Discord-style webhook |
-| `-h, --help` · `-V, --version` | Help · version |
-
-Stage names: `passive asn resolve permute probe ports archive crawl js feedback urlcheck params takeover buckets nuclei screens analyze llm`
-
-</details>
-
-<details>
-<summary><b>Configuration file and environment variables</b></summary>
-
-<br>
-
-`KEY=VALUE` lines are read from the first file found: `$RECON_CONF`, `./recon.conf` or
-`~/.config/ultimate-recon/recon.conf`. The file is **parsed, never executed**, and command-line flags override it.
-
-```ini
-RATE=20
-THREADS=10
-HEADER=X-Bug-Bounty: yourhandle
-USER_AGENT=Mozilla/5.0 (research; yourhandle)
-PROFILE=standard
-TOP=25
-NOTIFY_MIN=40
-WEBHOOK=https://discord.com/api/webhooks/...
-```
-
-| Variable | Effect |
-|---|---|
-| `HTTPX_BIN` | Path to ProjectDiscovery httpx when another `httpx` is first in `PATH` |
-| `SUBFINDER_PROVIDER_CONFIG` | Location of subfinder's provider config, for the API-key check |
-| `LLM_PROVIDER` | `ollama` (default, local) or `anthropic` |
-| `LLM_MODEL` | Model name; defaults are `llama3.1` (Ollama) and `claude-opus-5-5` (Anthropic) |
-| `LLM_BASE_URL` | Override the Ollama or Anthropic endpoint |
-| `ANTHROPIC_API_KEY` | Required for `LLM_PROVIDER=anthropic`, which **sends `TRIAGE.md` (target hostnames, redacted secrets) to Anthropic**. The run warns before sending |
-| `NO_COLOR` | Disable terminal colours (they are only used on a terminal anyway) |
-
-</details>
-
-### Continuous monitoring
-
-The first run records a baseline. Later runs write only the changes to `new.md` and notify on new leads scoring at
-least `NOTIFY_MIN` (default 40), and on new findings: takeover, nuclei, secret, sensitive file, parameters or bucket.
-
-```cron
-0 */6 * * * cd ~/recon && ./ultimate_recon/recon.sh -d example.com -s scope.txt --webhook https://discord.com/api/webhooks/...
-```
 
 ## The report
 
-`report.html` is a single offline file. It loads no CDN and makes no external requests, so you can open it straight
-from the workspace. It has tabs for **Overview, Leads, Findings, Hosts, URLs, Changes and Run** (pipeline timings, tool
-versions, data quality). Each table has its own search, filters, sorting and pagination, and opening a lead shows its
-score breakdown, next steps, facts, evidence paths and favicon pivot queries for Shodan and FOFA. It has light and dark
-themes, and keyboard shortcuts: <kbd>/</kbd> search, <kbd>Enter</kbd> open, <kbd>Esc</kbd> close.
+`report.html` is one offline file, with no CDN and no external requests. It has Overview, Leads, Findings, Hosts,
+URLs, Changes and Run tabs. Each table has search, filters, sorting and pagination, and it has light and dark themes.
+Click a lead to see why it scored, what to try next and where the evidence is.
 
 <p align="center">
-  <img src="docs/images/report-lead-detail.png" alt="Lead detail panel: score breakdown, next steps, facts and findings for one host" width="900">
+  <img src="docs/images/report-lead-detail.png" alt="Lead detail panel: score breakdown, next steps, facts and findings for one host" width="100%">
 </p>
 
-### Workspace layout
+<br>
 
-```text
-recon_example.com/
-├── TRIAGE.md             start here: ranked leads, reasons, next steps, evidence
-├── report.html           offline dashboard
-├── new.md                changes since the previous run
-├── hosts.csv             every host/service with cluster, score and reasons (formula-injection safe)
-├── urls-interesting.txt  sensitive / docs / API / redirect / parameter URLs, live ones first
-├── SUMMARY.md            only with --llm-summary
-├── scope.txt             the scope used for this workspace
-├── raw/                  untouched tool output: the evidence (may contain unredacted secrets)
-├── raw.prev/             the previous run's raw/
-├── state/                seen hosts, URLs and findings; runs.jsonl
-└── logs/                 run.log (plain text) · tools.log (tool stderr)
-```
-
-## Scoring
-
-A lead's score is the sum of the rules that matched, clamped to 0–100. The weights come from `lib/analyze.py`:
-
-| Signal | Weight |
-|---|:---:|
-| Dangling CNAME to a known takeover provider · nuclei takeover fingerprint | **+50** |
-| Nuclei finding: high / critical · lower severity | **+35** · +20 |
-| New since the last run · dangling CNAME, provider unknown | +30 |
-| Endpoints seen only in JavaScript | +10 – +30 |
-| Admin panel exposed (Jenkins, Grafana, Kibana, GitLab, …) · API docs · sensitive file confirmed live | +25 |
-| Possible secret in JavaScript (unverified) | +20 |
-| Auth wall on a unique host · directory listing · default install page · non-prod name · hidden parameters | +15 |
-| Redirect-like parameters | +10 |
-| One of 20+ identical hosts | −20 |
-| Parked / for-sale page | −30 |
-
-## Project status
-
-Ultimate Recon is an actively developed personal project, not a commercially supported product. Progress is tracked
-in [`TASKS.md`](TASKS.md).
+## Documentation
 
 | | |
 |---|---|
-| **Verified** | Unit tests and an end-to-end smoke test pass. Every flag passed to subfinder, dnsx, httpx, katana, urlfinder, alterx, nuclei, notify, gowitness and asnmap was checked against that tool's own `-h`. httpx and katana output was checked against a local server. |
-| **Not yet verified** | A full `install.sh` run on a Linux distribution, real jsluice output (the tests use a format-faithful stub), real gowitness screenshots, and a full scan of a live program. |
-| **Keep in mind** | Findings are *leads*, not confirmed vulnerabilities. Coverage depends on external tools and data sources. The report is written at the end of a run, so the terminal is the live view. Very large workspaces produce large reports (about 9 MB for 20,000 hosts). |
+| [Usage reference](docs/USAGE.md) | options · [scope file](docs/USAGE.md#scope-file) · [configuration](docs/USAGE.md#configuration) · [scoring weights](docs/USAGE.md#scoring) · [workspace layout](docs/USAGE.md#workspace-layout) · [troubleshooting](docs/USAGE.md#troubleshooting) |
+| [TASKS.md](TASKS.md) | what is implemented and how each part was verified |
+| [Roadmap](RECON_IMPROVEMENT_ROADMAP.md) | design decisions and why v2/v3 were replaced (kept in `legacy/`) |
 
-<details>
-<summary><b>Troubleshooting</b></summary>
+## Project status
 
-<br>
+An actively developed personal project, not a commercially supported product.
 
-| Symptom | Cause and fix |
+| | |
 |---|---|
-| `'httpx' on PATH is not ProjectDiscovery httpx` | Kali and pip ship a Python `httpx`. Put `~/go/bin` first in `PATH`, or set `HTTPX_BIN=~/go/bin/httpx` |
-| `stage '…' sends traffic to the target: pass a scope file` | Active stages need `-s scope.txt`; only `-p passive` runs without one |
-| Very few subdomains | Add subfinder API keys, then check *Data quality* in `TRIAGE.md` |
-| `Python 3.8+ is required` on Windows | The Microsoft Store `python3` stub is not a real interpreter. Install Python, or use WSL |
-| jsluice fails to install | It needs gcc (`CGO_ENABLED=1`); the regex fallback is used automatically |
-| `--asn` finds nothing | asnmap needs a ProjectDiscovery Cloud key: `asnmap -auth` |
-| A run was interrupted | Re-run the same command with `--resume` |
-| A stage failed | The terminal and `logs/run.log` name it; tool errors are in `logs/tools.log` |
-
-</details>
-
-<details>
-<summary><b>Repository layout</b></summary>
-
-<br>
-
-```text
-recon.sh          entry point: arguments, scope enforcement, stage runner, tool invocation
-lib/analyze.py    parsing, filtering, clustering, scoring, diffing, report rendering (stdlib only)
-lib/report.html   dashboard template
-install.sh        system packages, Go and the tools
-examples.sh       example commands + installed-tool check
-tests/            unit tests, end-to-end smoke test, stub tools and fixtures
-docs/             README images and assets
-legacy/           the previous v2/v3 scripts, kept unchanged
-RECON_IMPROVEMENT_ROADMAP.md · RECON_GAP_ANALYSIS.md · TASKS.md   design notes and task tracking
-```
-
-</details>
+| **Verified** | Unit tests and an offline end-to-end smoke test (`bash tests/run.sh`) pass. Every flag passed to subfinder, dnsx, httpx, katana, urlfinder, alterx, nuclei, notify, gowitness and asnmap was checked against the tool's own `-h`. |
+| **Not yet verified** | A full `install.sh` run on Linux, real jsluice output, real gowitness screenshots, and a full scan of a live program. |
+| **Keep in mind** | Findings are leads to confirm by hand, not confirmed vulnerabilities. The report is written at the end of a run; the terminal is the live view. |
 
 ## Contributing
 
-Issues and pull requests are welcome. Before opening a pull request:
+Pull requests are welcome. Run `bash tests/run.sh` (unit tests, shellcheck and the offline smoke test), add tests for
+new behaviour, keep `lib/analyze.py` on the standard library only, and never add traffic outside the scope file.
 
-1. run `bash tests/run.sh`, which runs the unit tests, `shellcheck` when installed, and an offline end-to-end smoke
-   test against stub tools;
-2. add tests for new behaviour: unit tests in `tests/test_analyze.py`, end-to-end checks in `tests/smoke.sh`;
-3. keep `lib/analyze.py` on the Python standard library only;
-4. never add a stage that can send traffic outside the scope file.
+**Security issues in this project:** please don't post details publicly. Use GitHub's private vulnerability reporting
+under the **Security** tab if it is enabled; otherwise open an issue asking for a private contact.
 
-## Security issues
-
-Found a vulnerability in Ultimate Recon itself? Please don't post details in a public issue. Use GitHub's private
-vulnerability reporting (**Security** tab → *Report a vulnerability*) if it is enabled. Otherwise, open an issue
-asking for a private contact, without technical details.
-
-## License
-
-Earlier versions of this README stated the MIT License, but **the repository does not currently contain a `LICENSE`
-file**, so no license is formally granted yet. Each external tool keeps its own license.
+**License:** the repository does not contain a `LICENSE` file yet, so no license is formally granted. Earlier README
+versions stated MIT. Each external tool keeps its own license.
 
 ## Acknowledgments
 
-Ultimate Recon orchestrates these projects and bundles none of them:
+Built on, and bundling none of:
 [ProjectDiscovery](https://github.com/projectdiscovery) (subfinder, dnsx, httpx, katana, urlfinder, alterx, nuclei,
-notify, asnmap) · [jsluice](https://github.com/BishopFox/jsluice) by Bishop Fox ·
-[gowitness](https://github.com/sensepost/gowitness) by SensePost · [gau](https://github.com/lc/gau) ·
-[Arjun](https://github.com/s0md3v/Arjun) · [bbscope](https://github.com/sw33tLie/bbscope) · [crt.sh](https://crt.sh)
-· the [Internet Archive Wayback Machine](https://web.archive.org) · [Ollama](https://ollama.com).
+notify, asnmap) · [jsluice](https://github.com/BishopFox/jsluice) · [gowitness](https://github.com/sensepost/gowitness)
+· [gau](https://github.com/lc/gau) · [Arjun](https://github.com/s0md3v/Arjun) ·
+[bbscope](https://github.com/sw33tLie/bbscope) · [crt.sh](https://crt.sh) ·
+[Wayback Machine](https://web.archive.org) · [Ollama](https://ollama.com).
 
 ## Legal disclaimer
 
 Ultimate Recon is intended for **authorized security research, defensive testing and education** only.
 
-- You must have **explicit authorization** from the owner of any system before testing it. For bug bounty programs,
-  that means the program's published scope and rules, including rate limits and testing restrictions.
-- Unauthorized scanning, exploitation, disruption of services or collection of data may violate computer misuse,
-  privacy and other laws, both where you are and where the target is.
-- **You are solely responsible** for how you use this software and for any consequences.
-- The author and contributors accept **no responsibility or liability** for misuse of this software or for any damage
-  it causes.
-- This disclaimer **does not grant permission** to test any system. Only the system's owner can authorize testing.
-
-Do not validate discovered credentials, claim subdomains or access data unless the program explicitly allows it.
+- **Explicit authorization** from the system owner is required before testing any third-party system. For bug bounty
+  programs, that means the program's published scope and rules.
+- Unauthorized scanning, exploitation, disruption or data collection may violate computer misuse, privacy and other
+  laws, both where you are and where the target is.
+- **You are solely responsible** for your use of this software and its consequences.
+- The author and contributors accept **no responsibility or liability** for misuse or for any damage it causes.
+- This disclaimer **does not grant permission** to test any system. Only the system's owner can.
 
 <br>
 
-<p align="center"><sub>Built for hunters who would rather test than sort.</sub></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
+    <img src="docs/assets/logo-light.svg" alt="Ultimate Recon" width="200">
+  </picture>
+  <br>
+  <sub>Built for hunters who would rather test than sort.</sub>
+</p>
