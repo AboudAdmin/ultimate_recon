@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="96" viewBox="0 0 520 96" role="img" aria-label="Ultimate Recon">
+<g fill="none" stroke="#7d9dff" stroke-width="5" stroke-linecap="round">
+<circle cx="48" cy="48" r="26"/><path d="M48 10v18M48 68v18M10 48h18M68 48h18"/></g>
+<circle cx="48" cy="48" r="5" fill="#7d9dff"/>
+<text x="108" y="58" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="40" font-weight="700" fill="#e3e6ea" letter-spacing="-1">ultimate<tspan fill="#7d9dff">_</tspan>recon</text>
+</svg>
