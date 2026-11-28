@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Mimics ProjectDiscovery httpx JSON output for hosts, URLs and -ports.
+source "$(dirname "$0")/_common.sh"
+if has -version "$@"; then echo "projectdiscovery.io  Current httpx version v1.6.9" >&2; exit 0; fi
+in=$(arg -l "$@"); out=$(arg -o "$@")
+while IFS= read -r t; do
+  if [[ $t == *://* ]]; then
+    case $t in
+      https://www.example.com/db.sql) printf '{"url":"%s","status_code":200,"content_type":"application/octet-stream","content_length":4096}\n' "$t";;
+      *) printf '{"url":"%s","status_code":404,"content_type":"text/html"}\n' "$t";;
+    esac
+  elif has -ports "$@"; then
+    [[ $t == jenkins.staging.example.com ]] && printf '{"url":"https://%s:8080","status_code":200,"title":"Dashboard [Jenkins]","tech":["Jenkins"],"content_length":9100}\n' "$t"
+  else
+    case $t in
+      www.example.com) echo '{"url":"https://www.example.com","status_code":200,"title":"Example","webserver":"nginx","content_length":20000,"tech":["Nginx"]}';;
+      app.example.com) echo '{"url":"https://app.example.com","status_code":200,"title":"App","content_length":5000}';;
+      jenkins.staging.example.com) echo '{"url":"https://jenkins.staging.example.com","status_code":200,"title":"Dashboard [Jenkins]","tech":["Jenkins:2.346"],"content_length":9000}';;
+      api.example.com) echo '{"url":"https://api.example.com","status_code":403,"title":"Forbidden","content_length":300}';;
+      hidden-api.example.com) echo '{"url":"https://hidden-api.example.com","status_code":200,"title":"Swagger UI","content_length":3000}';;
+      grafana.example.com) echo '{"url":"https://grafana.example.com","status_code":200,"title":"Grafana","content_length":4000}';;
+      10.0.5.2) echo '{"url":"https://10.0.5.2","status_code":200,"title":"FortiGate","tech":["Fortinet FortiGate"],"content_length":3100}';;
+      dev.example.com) echo '{"url":"https://dev.example.com","status_code":200,"title":"Dev portal","content_length":2500}';;
+    esac
+  fi
+done <"$in" >"$out"
+exit 0

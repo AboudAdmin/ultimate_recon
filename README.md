@@ -1,158 +1,132 @@
-# ⚡ Ultimate Recon Framework v3.1
-> **The Speed-First, Signal-Focused Reconnaissance Engine**
+# Ultimate Recon v4
 
-[![Version](https://img.shields.io/badge/version-3.1-00d2ff.svg)](https://github.com/AboudAdmin/ultimate_recon)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-linux-lightgrey.svg)](https://www.gnu.org/software/bash/)
-[![Made with Bash](https://img.shields.io/badge/made%20with-bash-blue.svg)](https://www.gnu.org/software/bash/)
+Bug bounty recon that tells you **what to test first, why, and what changed since last time**.
 
----
+It runs proven tools (subfinder, dnsx, httpx, katana, urlfinder, jsluice, nuclei), then one analysis step
+(`lib/analyze.py`, Python standard library only) merges everything, removes noise, clusters look-alike hosts,
+scores each lead with visible reasons, and diffs against previous runs.
 
-<p align="center">
-  <img src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExMjR4MXZ4a3Z4a3Z4a3Z4a3Z4a3Z4a3Z4a3Z4a3Z4a3Z4a3Z4/3o7TKSjRrfIPjeiVyQ/giphy.gif" width="100%" height="200" alt="Cyberpunk Header" style="object-fit:cover; border-radius: 10px;">
-</p>
+You open one file: **`TRIAGE.md`**.
 
-## 🚀 Overview
-**Ultimate Recon Framework** is an ultra-fast, automated reconnaissance engine designed for **Bug Bounty Hunters** and **Red Teamers**. 
+```markdown
+## 1. https://jenkins.staging.example.com   score 70   🆕 new
+- +30 new since last run
+- +25 Jenkins exposed
+- +15 non-prod environment name
+- 200 · title "Dashboard [Jenkins]" · tech: Jenkins:2.346
+- Next: Check version against known CVEs and anonymous access (/script, /asynchPeople/) …
 
-Unlike traditional tools that dump millions of useless lines, Ultimate Recon focuses on **Signal over Noise**. It uses a parallel processing engine, smart asset scoring, and incremental diffing to tell you exactly *where* to look.
-
----
-
-## 🔥 New in v3.1
-
-### 📊 Interactive Cyberpunk Dashboard
-Forget browsing text files. Detailed, interactive HTML reports with:
-- **Charts & Graphs**: Asset distribution, tech stack analysis.
-- **Smart Tables**: Sort by "Asset Score", filter live hosts, or find standard vulnerabilities.
-- **Visualization**: Instant insight into the attack surface.
-
-### 🔄 Incremental Diff Mode
-Stop wasting time rescanning the same assets.
-- **Diff Logic**: Automatically compares with previous scans.
-- **New Assets Only**: The pipeline processes *only* what's new.
-- **Alerting**: Know immediately when a *new* subdomain pops up.
-
-### 🛠️ One-Click Header Installation
-New `install.sh` script sets up your entire environment (Go, Tools, Dependencies) in seconds.
-
----
-
-## ⚡ Features
-
-### 🧠 Asset Intelligence
-- **Automatic Scoring**: Assets are scored (0-100) based on value (API, Admin, Login).
-- **Quick Wins**: Automatically flags exposed config files (`.env`, `.git`), open redirects, and API docs.
-- **Smart Tagging**: Classifies assets as `api`, `login`, `admin`, `upload`, etc.
-
-### 🛡️ Smart Noise Filtering
-- **Garbage Removal**: Automatically filters out irrelevant subdomains and cloud noise.
-- **Soft 404 Detection**: Identifies and removes fake "Live" pages.
-- **Deduplication**: Ensures you only see unique, actionable results.
-
----
-
-## 📥 Installation
-
-Setup is now effortless. Works on Kali, Ubuntu, and Debian.
-
-```bash
-# 1. Clone the repository
-git clone https://github.com/AboudAdmin/ultimate_recon.git
-cd ultimate_recon
-
-# 2. Run the Installer
-chmod +x install.sh
-./install.sh
-```
-*The installer automatically handles Go, Nuclei, Subfinder, and all dependencies.*
-
----
-
-## 🚀 Usage
-
-### 🏎️ Standard Scan (Fast Mode)
-Best for first-time scans. Runs everything in parallel.
-```bash
-./ultimate-recon-v3.sh -d example.com
+## 2. gone.example.com   score 50
+- +50 dangling CNAME → oldapp.herokuapp.com (Heroku)
+- Next: Confirm with `dig CNAME <host>`; check the provider's claim rules. Claim only if the program allows a PoC.
+- Evidence: `raw/dns_clean.jsonl#L4`
 ```
 
-### 🔄 Incremental Scan (Diff Mode)
-Best for monitoring. Only scans **new** subdomains found since the last run.
+## Install
+
 ```bash
-./ultimate-recon-v3.sh -d example.com --diff
+git clone https://github.com/AboudAdmin/ultimate_recon.git && cd ultimate_recon
+./install.sh            # apt/dnf/brew packages, Go 1.24+, the tools below
+./install.sh --minimal  # subfinder, dnsx, httpx only
 ```
 
-### ☢️ Vulnerability Scan (Nuclei)
-Enable the optional vulnerability scanner for high-value targets.
+Requirements: Bash 4+, Python 3.8+, curl. Linux, macOS or WSL. Every tool except Python is optional: a missing
+tool skips its stage and the skip is listed under "Data quality" in `TRIAGE.md`.
+
+| Tool | Used for | Without it |
+|---|---|---|
+| subfinder | passive subdomains (add API keys to `~/.config/subfinder/provider-config.yaml`) | crt.sh only |
+| dnsx | resolution, dangling CNAMEs | Python resolver (no AAAA/dangling data) |
+| httpx (ProjectDiscovery) | probing | no web stages |
+| katana | crawl cluster representatives, find JS | no crawl |
+| urlfinder / gau | archived URLs | bounded Wayback CDX query |
+| jsluice | JS endpoints + secrets (needs gcc: `CGO_ENABLED=1`) | regex fallback |
+| nuclei | takeover templates; `--nuclei` targeted scan | DNS-only takeover check |
+| alterx, gowitness, notify | deep permutations, screenshots, alerts | stage skipped |
+| asnmap, arjun | `--asn`, `--params` | stage skipped |
+
+**httpx name clash:** Kali and pip ship a *Python* `httpx`. recon.sh detects it and refuses to use it. Put
+`~/go/bin` first in `PATH` or set `HTTPX_BIN=~/go/bin/httpx`.
+
+## Usage
+
 ```bash
-./ultimate-recon-v3.sh -d example.com --enable-nuclei
+printf '*.example.com\nexample.com\n!corp.example.com\n' > scope.txt
+./recon.sh -d example.com -s scope.txt --header 'X-Bug-Bounty: yourhandle'
 ```
 
----
+| Option | Meaning |
+|---|---|
+| `-s scope.txt` | **Required for active profiles.** `*.x.com` subdomains, `x.com` exact, IPs/CIDRs, `!pattern` excluded. Enforced at every stage |
+| `-p passive\|standard\|deep` | passive: no traffic to the target · standard (default) · deep: + permutations, extra ports, nuclei, screenshots |
+| `--nuclei` | add tech-targeted nuclei (`-as`, cluster representatives only, no info severity) |
+| `--asn` | ASN expansion (asnmap). Only IPs inside scope CIDRs (`203.0.113.0/24` lines in scope.txt) are probed; other ranges are listed, never scanned. asnmap needs a ProjectDiscovery Cloud key |
+| `--buckets` | name-guessed S3/GCS buckets (requests go to AWS/Google, not the target). Reported as *ownership unverified* |
+| `--params` | Arjun hidden-parameter discovery on the top ~20 scored endpoints, with the same rate limit and headers |
+| `--llm-summary` | `SUMMARY.md` from `TRIAGE.md`. `LLM_PROVIDER=ollama` (default, local, `LLM_MODEL`) or `anthropic` (sends TRIAGE.md to Anthropic; `ANTHROPIC_API_KEY`; default model `claude-opus-5-5`) |
+| `--rate N --threads N --header 'K: V' --ua S` | applied to every active tool |
+| `--resume` | continue after a crash or Ctrl-C |
+| `--only probe,crawl` / `--skip js` | run or skip stages |
+| `--analyze-only` | re-score from `raw/` with no network traffic |
+| `--notify` / `--webhook URL` | send *new* high-signal items (never on the first run) |
+| `--top N` | number of leads in TRIAGE.md (default 25) |
 
-## 📂 Output & Reporting
+Defaults can live in `recon.conf` (`RATE=`, `THREADS=`, `HEADER=`, `USER_AGENT=`, `PROFILE=`, `TOP=`, `NOTIFY_MIN=`,
+`WEBHOOK=`); the file is parsed, never executed.
 
-Results are organized for maximum efficiency:
+Monitoring: run the same command from cron. `new.md` lists only new hosts, findings and interesting URLs.
 
-### 1. The Interactive Report 📊
-Open `recon_example.com/report.html` in your browser.
-- **View Assets**: Filter by status, tech, or tags.
-- **Analyze**: See charts of technology usage.
-- **Export**: detailed CSV exports.
+```cron
+0 */6 * * * cd ~/recon && ./ultimate_recon/recon.sh -d example.com -s scope.txt --webhook https://discord.com/api/webhooks/…
+```
 
-### 2. Directory Structure
-```text
+Importing scope from a platform: the scope parser takes the first token per line and accepts URLs, so
+[bbscope](https://github.com/sw33tLie/bbscope) output can be saved straight to `scope.txt` (review it first; platform
+scope tables are inconsistent).
+
+## Pipeline
+
+```
+passive → resolve (+wildcard filter) → [permute] → probe → [ports] → archive → crawl → js → feedback → urlcheck → takeover → [nuclei] → [screens] → analyze
+```
+
+- **Wildcard filtering:** random-label probes per parent zone; answers explained by the wildcard are dropped.
+- **Clustering:** hosts with the same status, title, favicon, server and size class form one cluster. Only the
+  representative is crawled, scanned and listed; the rest show as "Similar (n)".
+- **JS:** scripts loaded by in-scope pages are fetched once (deduplicated by hash). Endpoints are attributed to the
+  page that loaded the script, not to the CDN. Common libraries are skipped. Secrets are redacted in every output.
+- **Feedback:** new in-scope hostnames seen in URLs or JS are resolved and probed once.
+- **Diffing:** `state/` keeps everything ever seen; "new" means not seen in any earlier run.
+
+## Output
+
+```
 recon_example.com/
-├── report.html              # 🔥 Interactive Dashboard
-├── assets.jsonl             # 🧠 Complete Asset Database (JSON Lines)
-├── .index/
-│   └── high_value.idx       # 🎯 High-Value Targets (APIs, Logins)
-├── reports/
-│   └── quick_wins.txt       # ⚡ Immediate Opportunities
-├── subdomains/
-│   ├── all.txt              # All discovered subdomains
-│   ├── new.txt              # ✨ New subdomains (Diff Mode)
-│   └── live.txt             # Live HTTP hosts
-├── urls/
-│   ├── js/                  # Extracted JavaScript files
-│   └── api/                 # Extracted API endpoints
-└── nuclei/
-    └── results.txt          # Vulnerability findings
+├── TRIAGE.md            start here: ranked leads, reasons, next steps, evidence
+├── new.md               changes since the previous run
+├── hosts.csv            every host and service with cluster, score and reasons
+├── urls-interesting.txt sensitive / docs / API / redirect-parameter URLs
+├── report.html          offline dashboard: overview, leads, findings, hosts, URLs, changes, run health
+├── raw/                 untouched tool output (evidence; may contain secrets)
+├── raw.prev/            the previous run's raw/
+├── state/               seen hosts/urls/findings, runs.jsonl
+└── logs/                run.log, tools.log
 ```
 
----
+## Tests
 
-## 📊 Asset Database (`assets.jsonl`)
-The core of v3.1 is the **Asset Database**. Every discovery is stored as a rich JSON object, ready for piping into other tools.
-
-```json
-{
-  "url": "https://api.example.com/v1/user",
-  "source": "api-extraction",
-  "score": 85,
-  "asset_type": "api",
-  "http_status": 200,
-  "tech_stack": ["nginx", "express"],
-  "tags": ["authentication", "high-value"]
-}
-```
-
-Query it like a pro with `jq`:
 ```bash
-# Find all admin panels with status 200
-cat assets.jsonl | jq 'select(.asset_type=="admin" and .http_status==200)'
+bash tests/run.sh   # unit tests, shellcheck (if installed), end-to-end smoke test against stub tools (offline)
 ```
 
----
+## Legacy versions
 
-## 🤝 Contributing
-Contributions are welcome! Please feel free to submit a Pull Request.
+The v2 (`ultimate-recon.sh`) and v3 (`ultimate-recon-v3.sh` + `lib/*.sh`) scripts are kept unchanged in `legacy/`.
+See `RECON_IMPROVEMENT_ROADMAP.md` for why they were replaced.
 
-## 📄 License
-MIT License - See [LICENSE](LICENSE) file for details.
+## Rules of engagement
 
----
+Active stages send traffic to the target. Run them only against assets you are authorised to test, respect each
+program's rate limits and testing rules, and never validate found credentials without permission.
 
-**Made with ❤️ for the Bug Bounty Community**  
-*Happy Hunting! 🎯*
+MIT License · by Abdullah (AboudAdmin)

@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recon report</title>
+<meta name="color-scheme" content="light dark">
+<script>try{var t=localStorage.getItem('recon-theme')}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')</script>
+<style>
+/* ---- tokens ------------------------------------------------------------ */
+:root{
+  --bg:#f4f5f7;--surface:#fff;--surface-2:#f7f8fa;--hover:#eef1f5;--line:#e1e4e9;--line-2:#cdd2da;
+  --text:#14171c;--text-2:#4a525e;--text-3:#7b838f;
+  --accent:#2b56c9;--accent-soft:#e7edfb;
+  --hi:#bf3328;--hi-soft:#fbe8e6;--mid:#9a5c00;--mid-soft:#fbefd9;--low:#2b66a6;--low-soft:#e6eef8;--ok:#1b7a4b;--ok-soft:#e0f2e8;
+  --bar:#9db0de;--shadow:0 12px 40px rgba(20,23,28,.18);
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono","JetBrains Mono",Consolas,monospace;
+  --r:6px;--r-lg:10px;--fs-xs:11px;--fs-s:12.5px;--fs:13.5px;--fs-l:16px;--fs-xl:22px;
+}
+:root[data-theme=dark]{
+  --bg:#0c0e11;--surface:#13161a;--surface-2:#181b20;--hover:#1d2127;--line:#242931;--line-2:#323943;
+  --text:#e3e6ea;--text-2:#a5adb8;--text-3:#6e7681;
+  --accent:#7d9dff;--accent-soft:#1a2340;
+  --hi:#ff6f61;--hi-soft:#371614;--mid:#e9a944;--mid-soft:#31230c;--low:#6fa9ee;--low-soft:#12233a;--ok:#4fc48c;--ok-soft:#0f281c;
+  --bar:#3c4f7f;--shadow:0 12px 40px rgba(0,0,0,.55);
+}
+/* ---- base -------------------------------------------------------------- */
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;color:var(--text);font:var(--fs)/1.5 var(--font);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+button{font:inherit;color:inherit;cursor:pointer}
+.mono{font-family:var(--mono);font-size:var(--fs-s)}
+.muted{color:var(--text-2)}.faint{color:var(--text-3)}
+.label{font-size:var(--fs-xs);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
+[hidden]{display:none!important}
+/* ---- header + nav ------------------------------------------------------ */
+.top{position:sticky;top:0;z-index:10;background:var(--surface);border-bottom:1px solid var(--line)}
+.top-in{max-width:1320px;margin:0 auto;padding:12px 24px 0}
+.hdr{display:flex;align-items:center;gap:14px;min-height:36px}
+.mark{width:22px;height:22px;flex:none;border:2px solid var(--accent);border-radius:50%;position:relative}
+.mark:before,.mark:after{content:"";position:absolute;background:var(--accent)}
+.mark:before{left:50%;top:-5px;bottom:-5px;width:2px;margin-left:-1px}.mark:after{top:50%;left:-5px;right:-5px;height:2px;margin-top:-1px}
+.target{font:600 var(--fs-l) var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{font-size:var(--fs-s);color:var(--text-2);display:flex;gap:6px;flex-wrap:wrap}
+.meta span+span:before{content:"·";margin-right:6px;color:var(--text-3)}
+.sp{flex:1}
+.icon-btn{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);height:30px;min-width:30px;padding:0 8px;display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-s);color:var(--text-2)}
+.icon-btn:hover{background:var(--hover);color:var(--text)}
+nav.tabs{display:flex;gap:2px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+nav.tabs a{display:flex;align-items:center;gap:7px;padding:9px 12px 10px;color:var(--text-2);border-bottom:2px solid transparent;white-space:nowrap;font-weight:500}
+nav.tabs a:hover{color:var(--text);text-decoration:none}
+nav.tabs a[aria-current=page]{color:var(--text);border-bottom-color:var(--accent)}
+.count{font-size:var(--fs-xs);font-weight:600;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:0 6px;color:var(--text-2)}
+.count.alert{background:var(--mid-soft);border-color:transparent;color:var(--mid)}
+main{max-width:1320px;margin:0 auto;padding:20px 24px 64px}
+/* ---- panels ------------------------------------------------------------ */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg)}
+.panel>header{display:flex;align-items:baseline;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.panel>header h2{margin:0;font-size:var(--fs);font-weight:600}
+.panel>header .sp+a,.panel>header a.more{font-size:var(--fs-s)}
+.panel .body{padding:14px 16px}
+.stack>*+*{margin-top:16px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:1000px){.grid2{grid-template-columns:1fr}}
+h3{font-size:var(--fs-s);margin:18px 0 8px}
+/* ---- KPI strip --------------------------------------------------------- */
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
+.kpi{padding:14px 16px;border:0;border-right:1px solid var(--line);background:none;text-align:left;display:block;color:inherit}
+.kpi:last-child{border-right:0}
+a.kpi:hover{background:var(--hover);text-decoration:none}
+.kpi b{display:block;font-size:var(--fs-xl);font-weight:600;line-height:1.2;margin:4px 0 2px;letter-spacing:-.01em}
+.kpi small{font-size:var(--fs-s);color:var(--text-2)}
+.kpi.hot b{color:var(--hi)}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(3,1fr)}.kpi:nth-child(3n){border-right:0}.kpi:nth-child(-n+3){border-bottom:1px solid var(--line)}}
+@media (max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}.kpi{border-right:1px solid var(--line)!important;border-bottom:1px solid var(--line)}.kpi:nth-child(2n){border-right:0!important}.kpi:nth-last-child(-n+2){border-bottom:0}}
+/* ---- score / pills ----------------------------------------------------- */
+.score{display:inline-block;min-width:34px;padding:1px 0;text-align:center;border-radius:4px;font:600 var(--fs-s) var(--mono);background:var(--surface-2);color:var(--text-3);border:1px solid var(--line)}
+.score.hi{background:var(--hi-soft);color:var(--hi);border-color:transparent}
+.score.mid{background:var(--mid-soft);color:var(--mid);border-color:transparent}
+.score.low{background:var(--low-soft);color:var(--low);border-color:transparent}
+.score.big{font-size:var(--fs-l);min-width:48px;padding:4px 0}
+.pill{display:inline-block;padding:0 7px;border-radius:10px;font-size:var(--fs-xs);font-weight:600;line-height:18px;white-space:nowrap;background:var(--surface-2);color:var(--text-2);border:1px solid var(--line)}
+.pill.hi{background:var(--hi-soft);color:var(--hi);border-color:transparent}
+.pill.mid{background:var(--mid-soft);color:var(--mid);border-color:transparent}
+.pill.low{background:var(--low-soft);color:var(--low);border-color:transparent}
+.pill.ok,.pill.new{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+.pills{display:flex;gap:4px;flex-wrap:wrap}
+.st{font:var(--fs-s) var(--mono)}.st.s2{color:var(--ok)}.st.s3{color:var(--low)}.st.s4{color:var(--mid)}.st.s5{color:var(--hi)}
+/* ---- lists ------------------------------------------------------------- */
+.leadlist{list-style:none;margin:0;padding:0}
+.leadlist li+li{border-top:1px solid var(--line)}
+.leadlist button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:9px 16px;cursor:pointer}
+.leadlist button:hover{background:var(--hover)}
+.leadlist button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.leadlist .t{font:var(--fs-s) var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.leadlist .r{font-size:var(--fs-s);color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars{list-style:none;margin:0;padding:0}
+.bars li{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 52px;gap:10px;align-items:center;padding:3px 0;font-size:var(--fs-s)}
+.bars .n{text-align:right;color:var(--text-2)}
+.bars .track{height:8px;background:var(--surface-2);border-radius:4px;overflow:hidden}
+.bars .fill{height:100%;background:var(--bar);border-radius:4px}
+.bars .k{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars button{all:unset;cursor:pointer;color:var(--text)}
+.bars button:hover{color:var(--accent)}
+.bars button:focus-visible{outline:2px solid var(--accent)}
+.stackbar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--surface-2);gap:2px}
+.stackbar span{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:var(--fs-s);color:var(--text-2)}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.c2{background:var(--ok)}.c3{background:var(--low)}.c4{background:var(--mid)}.c5{background:var(--hi)}
+.callout{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-radius:var(--r-lg);background:var(--mid-soft);color:var(--text);border:1px solid transparent}
+.callout b{color:var(--mid)}
+.callout.info{background:var(--accent-soft)}.callout.info b{color:var(--accent)}
+.plain{margin:0;padding-left:18px}.plain li{margin:2px 0}
+.kv{display:grid;grid-template-columns:120px minmax(0,1fr);gap:6px 14px;margin:0;font-size:var(--fs-s)}
+.kv dt{color:var(--text-3)}.kv dd{margin:0;word-break:break-word}
+/* ---- table ------------------------------------------------------------- */
+.toolbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.search{flex:0 1 340px;min-width:200px;height:32px;padding:0 10px;border:1px solid var(--line-2);border-radius:var(--r);background:var(--surface);color:var(--text);font:inherit}
+.search::placeholder{color:var(--text-3)}
+.facets{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.facet{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.facet .label{margin-right:2px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:2px 10px;font-size:var(--fs-s);color:var(--text-2);line-height:20px}
+.chip:hover{border-color:var(--line-2);color:var(--text)}
+.chip[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.chip .faint{margin-left:4px}
+.tw{overflow-x:auto}
+table.grid{border-collapse:collapse;width:100%;font-size:var(--fs-s)}
+.grid th{position:sticky;top:0;background:var(--surface-2);text-align:left;font-weight:600;color:var(--text-2);padding:0;border-bottom:1px solid var(--line);white-space:nowrap}
+.grid th button{all:unset;display:block;width:100%;box-sizing:border-box;padding:8px 12px;cursor:pointer}
+.grid th button:hover{color:var(--text)}
+.grid th button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.grid th[aria-sort] button:after{content:" ↑";color:var(--accent)}
+.grid th[aria-sort=descending] button:after{content:" ↓"}
+.grid td{padding:7px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.grid tbody tr:last-child td{border-bottom:0}
+.grid tr.open{cursor:pointer}
+.grid tr.open:hover td{background:var(--hover)}
+.grid tr.open:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.grid td.t{font-family:var(--mono);word-break:break-all;min-width:220px}
+.grid td.clip{max-width:360px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid td.num{text-align:right;width:1%}
+.grid td.w1{width:1%;white-space:nowrap}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-top:1px solid var(--line);font-size:var(--fs-s);color:var(--text-2)}
+.pager .btns{display:flex;gap:6px}
+.btn{border:1px solid var(--line-2);background:var(--surface);border-radius:var(--r);padding:4px 12px;font-size:var(--fs-s)}
+.btn:hover:not(:disabled){background:var(--hover)}
+.btn:disabled{opacity:.45;cursor:default}
+.empty{padding:40px 16px;text-align:center;color:var(--text-2)}
+.empty b{display:block;color:var(--text);font-size:var(--fs);margin-bottom:4px}
+.empty .btn{margin-top:12px}
+/* ---- detail drawer ----------------------------------------------------- */
+dialog.drawer{position:fixed;inset:0 0 0 auto;margin:0;height:100%;max-height:none;width:min(600px,100vw);max-width:100vw;border:0;border-left:1px solid var(--line);padding:0;background:var(--surface);color:var(--text);box-shadow:var(--shadow);overflow:auto}
+dialog.drawer::backdrop{background:rgba(8,10,14,.4)}
+.dh{position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--line);padding:16px 20px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:start;z-index:1}
+.dh .t{font:600 var(--fs) var(--mono);word-break:break-all}
+.dh .pills{margin-top:6px}
+.db{padding:4px 20px 28px}
+.db h3{margin-top:22px}
+.reasons{list-style:none;margin:0;padding:0}
+.reasons li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:var(--fs-s)}
+.reasons li:last-child{border-bottom:0}
+.w{font:600 var(--fs-s) var(--mono);text-align:right}.w.pos{color:var(--hi)}.w.neg{color:var(--ok)}
+.steps{margin:0;padding-left:18px;font-size:var(--fs-s)}.steps li{margin:4px 0}
+.copyrow{display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface-2);margin:4px 0}
+.copyrow code{flex:1;font:var(--fs-s) var(--mono);word-break:break-all}
+.copy{border:0;background:none;color:var(--accent);font-size:var(--fs-xs);font-weight:600;padding:2px 4px}
+.shot{display:block;width:100%;border:1px solid var(--line);border-radius:var(--r);margin-top:6px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(8px);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:var(--r);font-size:var(--fs-s);opacity:0;transition:opacity .15s,transform .15s;pointer-events:none;z-index:50}
+.toast.on{opacity:1;transform:translateX(-50%)}
+/* ---- run tab ----------------------------------------------------------- */
+.pipe{list-style:none;margin:0;padding:0}
+.pipe li{display:grid;grid-template-columns:18px 110px minmax(0,1fr) 60px;gap:10px;align-items:center;padding:4px 0;font-size:var(--fs-s)}
+.pipe .ic{font-weight:700;text-align:center}.ic.ok{color:var(--ok)}.ic.bad{color:var(--hi)}
+.pipe .n{text-align:right;color:var(--text-2)}
+.pipe li.bad .fill{background:var(--hi)}
+.tools{display:flex;flex-wrap:wrap;gap:6px}
+.kbd{font:var(--fs-xs) var(--mono);border:1px solid var(--line-2);border-bottom-width:2px;border-radius:4px;padding:0 4px;color:var(--text-2)}
+@media (max-width:640px){.top-in,main{padding-left:14px;padding-right:14px}.meta,.hint{display:none}.grid td.clip{max-width:200px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header class="top"><div class="top-in">
+  <div class="hdr">
+    <span class="mark" aria-hidden="true"></span>
+    <div style="min-width:0"><div class="target" id="target"></div><div class="meta" id="meta"></div></div>
+    <span class="sp"></span>
+    <span class="faint hint" style="font-size:var(--fs-xs)"><span class="kbd">/</span> search</span>
+    <button class="icon-btn" id="theme" type="button" aria-label="Toggle light/dark theme">◐ <span id="theme-l"></span></button>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Report sections"></nav>
+</div></header>
+<main id="main"></main>
+<dialog class="drawer" id="drawer" aria-labelledby="d-title"></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+(function(){
+'use strict';
+const D=JSON.parse(document.getElementById('data').textContent);
+const H=D.hosts, NF=new Intl.NumberFormat();
+const fmt=n=>NF.format(n||0);
+const $=id=>document.getElementById(id);
+
+// ---- tiny DOM helpers: text only, never innerHTML with data
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=String(text);return e}
+function put(p,...kids){for(const k of kids){if(k==null||k===false)continue;p.appendChild(typeof k==='object'?k:document.createTextNode(String(k)))}return p}
+function link(u,cls){if(!/^https?:\/\//i.test(u||''))return el('span',cls,u||'');const a=el('a',cls,u);a.href=u;a.target='_blank';a.rel='noopener noreferrer';return a}
+function btn(text,cls,fn){const b=el('button',cls||'btn',text);b.type='button';if(fn)b.addEventListener('click',fn);return b}
+
+// ---- domain helpers
+const band=s=>s>=50?'hi':s>=25?'mid':s>0?'low':'none';
+const BAND_LABEL={hi:'high ≥50',mid:'medium 25–49',low:'low <25',none:'unscored'};
+function scorePill(s,big){const e=el('span','score '+band(s)+(big?' big':''),s);e.title='score '+s+' / 100';return e}
+const SEV={critical:0,high:1,candidate:2,medium:3,check:4,low:5,unknown:6,info:7};
+const sevRank=s=>s in SEV?SEV[s]:6;
+const sevBand=s=>sevRank(s)<=2?'hi':s==='medium'?'mid':'low';
+const KIND={takeover:'Subdomain takeover',nuclei:'Nuclei',secret:'Secret in JS',sensitive:'Sensitive file',params:'Hidden parameters',bucket:'Public bucket'};
+const stClass=s=>s?'s'+String(s)[0]:'';
+function status(s){return s?el('span','st '+stClass(s),s):el('span','faint','—')}
+const target=r=>r.url||r.host;
+const reasonsText=r=>(r.reasons||[]).slice().sort((a,b)=>b[0]-a[0]).map(x=>x[1]).join(' · ');
+const hostIdx={};H.forEach((r,i)=>{if(!(r.host in hostIdx))hostIdx[r.host]=i});
+const techName=t=>String(t).split(':')[0];
+const techList=r=>(r.tech||[]).map(t=>String(t).replace(':',' ')).join(', ');
+
+// ---- feedback
+let toastT;
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),1600)}
+function copy(text){
+  const fallback=()=>{const ta=el('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){}ta.remove()};
+  const p=navigator.clipboard&&window.isSecureContext?navigator.clipboard.writeText(text).catch(fallback):Promise.resolve(fallback());
+  p.then(()=>toast('Copied to clipboard'));
+}
+function copyRow(text){const r=el('div','copyrow');put(r,el('code',null,text),btn('Copy','copy',()=>copy(text)));return r}
+
+// ---- table: precomputed search text + sort keys, only one page in the DOM
+function Table(o){
+  const rows=o.rows, n=rows.length, PS=o.pageSize||100;
+  const st={q:[],f:{},sort:-1,dir:1,page:0};
+  const text=new Array(n), keys={};
+  let order=rows.map((_,i)=>i), view=order;
+  const root=el('section','panel');
+  const facetDefs=o.facets||[];
+  // facet counts are computed once over all rows
+  const facetVals=facetDefs.map(f=>{const c=new Map();for(const r of rows){let v=f.get(r);if(v==null)continue;for(const x of Array.isArray(v)?v:[v])if(x!=null)c.set(x,(c.get(x)||0)+1)}
+    let e=[...c.entries()];e.sort(f.order?(a,b)=>f.order(a[0])-f.order(b[0]):(a,b)=>b[1]-a[1]);return e.slice(0,f.max||12)});
+  if(!n){put(root,emptyState(o.empty||['Nothing here','']));return {root,setFacet(){},setQuery(){},focus(){}}}
+
+  const bar=el('div','toolbar');
+  const input=el('input','search');input.type='search';input.placeholder=o.placeholder||'Search';input.setAttribute('aria-label',o.placeholder||'Search');
+  let deb;input.addEventListener('input',()=>{clearTimeout(deb);deb=setTimeout(()=>{setQ(input.value)},120)});
+  input.addEventListener('keydown',e=>{if(e.key==='Escape'&&input.value){input.value='';setQ('');e.stopPropagation()}});
+  const facets=el('div','facets'), chips=[];
+  facetDefs.forEach((f,fi)=>{if(facetVals[fi].length<2&&!f.always)return;
+    const g=el('div','facet');g.setAttribute('role','group');g.setAttribute('aria-label',f.label);put(g,el('span','label',f.label));
+    const mk=(v,label,cnt)=>{const c=btn('', 'chip',()=>{st.f[fi]=(st.f[fi]===v||v===null)?undefined:v;syncChips();st.page=0;refresh()});
+      put(c,label);if(cnt!=null)put(c,el('span','faint',fmt(cnt)));c.dataset.f=fi;c.dataset.v=v===null?'':String(v);chips.push([c,fi,v]);return c};
+    put(g,mk(null,'All'));for(const [v,c] of facetVals[fi])put(g,mk(v,f.name?f.name(v):v,c));put(facets,g)});
+  function syncChips(){for(const [c,fi,v] of chips)c.setAttribute('aria-pressed',String(v===null?st.f[fi]===undefined:st.f[fi]===v))}
+  syncChips();
+  put(bar,input,facets);
+
+  const tw=el('div','tw'), table=el('table','grid'), thead=el('thead'), tbody=el('tbody'), htr=el('tr');
+  const ths=o.cols.map((c,ci)=>{const th=el('th');if(c.sort){const b=btn(c.label,null,()=>sortBy(ci));th.appendChild(b)}else{th.appendChild(el('span',null,c.label)).style.cssText='display:block;padding:8px 12px'}htr.appendChild(th);return th});
+  put(thead,htr);put(table,thead,tbody);put(tw,table);
+  const none=el('div','empty');none.hidden=true;put(none,el('b',null,'No rows match'),el('span',null,'Try a shorter search or another filter.'),el('br'),btn('Clear filters','btn',clear));
+  const pager=el('div','pager'), info=el('span'), btns=el('div','btns');
+  const prev=btn('‹ Previous','btn',()=>{st.page--;draw()}), next=btn('Next ›','btn',()=>{st.page++;draw()});
+  put(btns,prev,next);put(pager,info,btns);
+  put(root,bar,tw,none,pager);
+
+  if(o.open){
+    const act=e=>{const tr=e.target.closest('tr[data-i]');if(!tr||e.target.closest('a,button'))return;o.open(rows[+tr.dataset.i])};
+    tbody.addEventListener('click',act);
+    tbody.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();act(e)}});  // preventDefault: the same keypress would click the drawer's focused Close button
+  }
+  function setQ(q){st.q=q.toLowerCase().split(/\s+/).filter(Boolean);st.page=0;refresh()}
+  function clear(){input.value='';st.q=[];st.f={};syncChips();st.page=0;refresh()}
+  function match(i){
+    for(const fi in st.f){const want=st.f[fi];if(want===undefined)continue;const v=facetDefs[fi].get(rows[i]);if(Array.isArray(v)?v.indexOf(want)<0:v!==want)return false}
+    if(st.q.length){let t=text[i];if(t===undefined)t=text[i]=o.search(rows[i]).toLowerCase();for(const q of st.q)if(t.indexOf(q)<0)return false}
+    return true}
+  function sortBy(ci){
+    const c=o.cols[ci];
+    if(st.sort===ci)st.dir=-st.dir;else{st.sort=ci;st.dir=c.desc?-1:1}
+    const k=keys[ci]||(keys[ci]=rows.map(c.sort));
+    order=rows.map((_,i)=>i).sort((a,b)=>{const x=k[a],y=k[b];return x<y?-st.dir:x>y?st.dir:a-b});
+    ths.forEach((th,i)=>i===ci?th.setAttribute('aria-sort',st.dir>0?'ascending':'descending'):th.removeAttribute('aria-sort'));
+    st.page=0;refresh()}
+  function refresh(){const any=st.q.length||Object.values(st.f).some(v=>v!==undefined);view=any?order.filter(match):order;draw()}
+  function draw(){
+    const total=view.length, pages=Math.max(1,Math.ceil(total/PS));
+    st.page=Math.min(Math.max(0,st.page),pages-1);
+    const a=st.page*PS, b=Math.min(total,a+PS), frag=document.createDocumentFragment();
+    for(let j=a;j<b;j++){const i=view[j], r=rows[i], tr=el('tr');tr.dataset.i=i;
+      if(o.open){tr.className='open';tr.tabIndex=0}
+      for(const c of o.cols){const td=el('td',c.cls);const v=c.get(r);if(v!=null&&typeof v==='object')td.appendChild(v);else td.textContent=v==null?'':String(v);if(c.tip)td.title=c.tip(r);tr.appendChild(td)}
+      frag.appendChild(tr)}
+    tbody.replaceChildren(frag);
+    tw.hidden=!total;none.hidden=!!total;
+    info.textContent=total?fmt(a+1)+'–'+fmt(b)+' of '+fmt(total)+(total<n?' (filtered from '+fmt(n)+')':''):'0 of '+fmt(n);
+    prev.disabled=st.page===0;next.disabled=st.page>=pages-1;btns.hidden=pages<2;
+    if(o.onDraw)o.onDraw(total)}
+  if(o.defaultSort!=null)sortBy(o.defaultSort);else refresh();
+  return {root,
+    setFacet(label,v){const fi=facetDefs.findIndex(f=>f.label===label);if(fi>=0){st.f={};st.f[fi]=v;syncChips();st.page=0;refresh()}},
+    setQuery(q){input.value=q;setQ(q)},
+    focus(){input.focus();input.select()}};
+}
+function emptyState([title,body]){const e=el('div','empty');put(e,el('b',null,title),el('span',null,body));return e}
+
+// ---- detail drawer
+const drawer=$('drawer');let returnFocus=null;
+drawer.addEventListener('close',()=>{if(returnFocus&&returnFocus.isConnected)returnFocus.focus()});
+drawer.addEventListener('click',e=>{if(e.target===drawer)drawer.close()});
+function section(title,...kids){const f=document.createDocumentFragment();put(f,el('h3','label',title),...kids);return f}
+function openHost(r){
+  returnFocus=document.activeElement;
+  const hd=el('div','dh'), t=el('div');
+  const pills=el('div','pills');
+  if(r.new)put(pills,el('span','pill new','new since last run'));
+  if(r.status)put(pills,el('span','pill','HTTP '+r.status));
+  if(r.cdn)put(pills,el('span','pill','CDN '+r.cdn));
+  if(r.csize>1)put(pills,el('span','pill','cluster of '+r.csize));
+  const tt=link(target(r),'t');tt.id='d-title';
+  put(t,tt,pills);
+  const tools=el('div','pills');put(tools,btn('Copy','icon-btn',()=>copy(target(r))),btn('✕','icon-btn',()=>drawer.close()));
+  tools.lastChild.setAttribute('aria-label','Close');
+  put(hd,scorePill(r.score||0,true),t,tools);
+  const db=el('div','db');
+  const rs=(r.reasons||[]).slice().sort((a,b)=>b[0]-a[0]);
+  if(rs.length){const ul=el('ul','reasons');for(const [w,txt] of rs){const li=el('li');put(li,el('span','w '+(w>0?'pos':'neg'),(w>0?'+':'')+w),el('span',null,txt));ul.appendChild(li)}
+    put(db,section('Why it scored',ul))}
+  if((r.hints||[]).length){const ol=el('ol','steps');for(const h of r.hints)put(ol,el('li',null,h));put(db,section('Next steps',ol))}
+  const kv=el('dl','kv');const fact=(k,v,mono)=>{if(v==null||v===''||(Array.isArray(v)&&!v.length))return;put(kv,el('dt',null,k));const dd=el('dd',mono?'mono':null);if(typeof v==='object'&&!Array.isArray(v))dd.appendChild(v);else dd.textContent=Array.isArray(v)?v.join(', '):String(v);kv.appendChild(dd)};
+  fact('Host',r.host,1);fact('Title',r.title);fact('Server',r.server);fact('Technologies',techList(r));fact('CDN',r.cdn);fact('IP addresses',r.ips,1);fact('CNAME',r.cname,1);
+  if(r.cluster)fact('Cluster','#'+r.cluster+(r.csize>1?' · '+r.csize+' look-alike services':' · unique'));
+  put(db,section('Facts',kv));
+  const fs=D.findings.filter(f=>f.host===r.host);
+  if(fs.length){const ul=el('ul','reasons');for(const f of fs){const li=el('li');put(li,el('span','pill '+sevBand(f.severity),f.severity),el('span',null,(KIND[f.kind]||f.kind)+' — '+f.template+(f.name?' · '+f.name:'')));ul.appendChild(li)}put(db,section('Findings on this host ('+fs.length+')',ul))}
+  if(r.favicon)put(db,section('Favicon pivots (find origin / sibling hosts)',copyRow('http.favicon.hash:'+r.favicon),copyRow('icon_hash="'+r.favicon+'"')));
+  if((r.ev||[]).length)put(db,section('Evidence (relative to the workspace)',...r.ev.map(copyRow)));
+  if((r.similar||[]).length){const ul=el('ul','plain mono');for(const s of r.similar.slice(0,25))put(ul,put(el('li'),link(s)));if(r.similar.length>25)put(ul,el('li','faint','+ '+fmt(r.similar.length-25)+' more in hosts.csv'));put(db,section('Similar services ('+fmt(r.similar.length)+')',ul))}
+  if(r.screenshot&&/^raw\/screens\/[^\/]+$/.test(r.screenshot)){const img=el('img','shot');img.loading='lazy';img.alt='Screenshot of '+target(r);img.src='raw/screens/'+encodeURIComponent(r.screenshot.slice(12));put(db,section('Screenshot',img))}
+  drawer.replaceChildren(hd,db);
+  if(!drawer.open)drawer.showModal();
+  drawer.scrollTop=0;tools.lastChild.focus();
+}
+const openFinding=f=>{const i=hostIdx[f.host];if(i!=null)openHost(H[i]);else toast('No host record for this finding')};
+
+// ---- overview
+function kpi(label,value,sub,href,hot){const a=el(href?'a':'div','kpi'+(hot?' hot':''));if(href)a.href=href;put(a,el('span','label',label),el('b',null,fmt(value)),el('small',null,sub));return a}
+function bars(items,onPick){const ul=el('ul','bars');const max=Math.max(1,...items.map(x=>x[1]));
+  for(const [k,v] of items){const li=el('li'), key=el('span','k');key.title=k;put(key,onPick?btn(k,null,()=>onPick(k)):k);
+    const tr=el('div','track'),f=el('div','fill');f.style.width=(100*v/max).toFixed(1)+'%';tr.appendChild(f);put(li,key,tr,el('span','n',fmt(v)));ul.appendChild(li)}return ul}
+function panel(title,more,...kids){const p=el('section','panel'),h=el('header');put(h,el('h2',null,title),el('span','sp'));if(more)put(h,more);put(p,h,...kids);return p}
+function moreLink(text,href){const a=el('a','more',text);a.href=href;return a}
+function renderOverview(sec){
+  const c=D.counts, leads=D.leads.map(i=>H[i]), high=leads.filter(r=>r.score>=50).length;
+  const k=el('div','kpis');
+  put(k,kpi('Resolved hosts',c.resolved,fmt(H.length)+' records','#hosts'),
+    kpi('Web services',c.services,fmt(c.clusters)+' distinct clusters','#hosts'),
+    kpi('Leads',leads.length,high?fmt(high)+' high priority':'none high priority','#leads',high>0),
+    kpi('Findings',c.findings,findingSummary(),'#findings',D.findings.some(f=>sevRank(f.severity)<=2)),
+    kpi('Interesting URLs',c.interesting_urls,fmt(c.js_files)+' JS files analysed','#urls'),
+    kpi('New hosts',c.new_hosts,D.first_run?'first run: baseline':'since last run','#changes',c.new_hosts>0));
+  sec.appendChild(k);
+  const attn=attention();if(attn)sec.appendChild(attn);
+  const g=el('div','grid2'), left=el('div','stack'), right=el('div','stack');
+  // top leads
+  if(leads.length){const ul=el('ul','leadlist');for(const r of leads.slice(0,10)){const b=btn('',null,()=>openHost(r)),mid=el('div');
+      put(mid,el('div','t',target(r)),el('div','r',reasonsText(r)));const tail=el('div','pills');if(r.new)put(tail,el('span','pill new','new'));if(r.status)put(tail,status(r.status));
+      put(b,scorePill(r.score),mid,tail);put(ul,put(el('li'),b))}
+    left.appendChild(panel('Top leads',leads.length>10?moreLink('All '+fmt(leads.length)+' leads →','#leads'):null,ul))}
+  else left.appendChild(panel('Top leads',null,emptyState(['No leads scored above 0','Every host is listed under Hosts; nothing matched a scoring rule.'])));
+  // findings by kind
+  if(D.findings.length){const by=new Map();for(const f of D.findings)by.set(f.kind,(by.get(f.kind)||0)+1);
+    const items=[...by.entries()].sort((a,b)=>b[1]-a[1]).map(([k,v])=>[KIND[k]||k,v]);
+    const rev={};for(const k in KIND)rev[KIND[k]]=k;
+    left.appendChild(panel('Findings by kind',moreLink('Open findings →','#findings'),put(el('div','body'),bars(items,l=>goFacet('findings','Kind',rev[l]||l)))))}
+  // http status
+  const sc={2:0,3:0,4:0,5:0};let live=0;for(const r of H)if(r.status){live++;const d=String(r.status)[0];if(d in sc)sc[d]++}
+  if(live){const sb=el('div','stackbar'),lg=el('div','legend');for(const d of ['2','3','4','5']){if(!sc[d])continue;const s=el('span','c'+d);s.style.width=(100*sc[d]/live)+'%';s.title=d+'xx: '+sc[d];sb.appendChild(s);
+      const it=btn('',null,()=>goFacet('hosts','Status',d+'xx'));it.style.cssText='all:unset;cursor:pointer';put(it,el('i','c'+d),d+'xx ',el('b',null,fmt(sc[d])));lg.appendChild(it)}
+    right.appendChild(panel('HTTP status',el('span','faint',fmt(live)+' services'),put(el('div','body'),sb,lg)))}
+  // technologies
+  const tc=new Map();for(const r of H)for(const t of new Set((r.tech||[]).map(techName)))tc.set(t,(tc.get(t)||0)+1);
+  if(tc.size)right.appendChild(panel('Technologies',el('span','faint',fmt(tc.size)+' detected'),put(el('div','body'),bars([...tc.entries()].sort((a,b)=>b[1]-a[1]).slice(0,12),t=>goQuery('hosts',t)))));
+  // run summary
+  const kv=el('dl','kv');const f=(a,b)=>put(kv,el('dt',null,a),el('dd',null,b));
+  f('Profile',D.profile||'—');f('Run time',D.time);f('Stages',D.stages.length?D.stages.filter(s=>s.status==='ok').length+' ok / '+D.stages.length:'not recorded');
+  f('Tools',D.tools.length?D.tools.length+' detected':'not recorded');
+  right.appendChild(panel('Run',moreLink('Details →','#run'),put(el('div','body'),kv)));
+  put(g,left,right);sec.appendChild(g);
+}
+function findingSummary(){const n=D.findings.filter(f=>sevRank(f.severity)<=2).length;return n?fmt(n)+' high / candidate':D.findings.length?'none high severity':'nothing flagged'}
+function attention(){
+  const N=D.notes, bad=Object.keys(N.bad_lines).length, failed=D.stages.filter(s=>s.status==='failed').length;
+  const parts=[];if(failed)parts.push(failed+' stage(s) failed');if(N.skipped.length)parts.push(N.skipped.length+' stage(s) degraded or skipped');if(bad)parts.push('unparseable tool output in '+bad+' file(s)');
+  if(!parts.length)return D.first_run?put(el('div','callout info'),el('b',null,'First run.'),el('span',null,'A baseline was recorded. "New" flags, the Changes tab and notifications start with the next run.')):null;
+  const c=el('div','callout');put(c,el('b',null,'Coverage gaps.'),put(el('span'),parts.join(' · ')+'. ',moreLink('See Run →','#run')));return c}
+
+// ---- tabs
+const leadRows=D.leads.map(i=>H[i]);
+const bandOrder={hi:0,mid:1,low:2,none:3};
+const scoreCol={label:'Score',get:r=>scorePill(r.score||0),sort:r=>r.score||0,desc:1,cls:'w1'};
+const targetCol={label:'Target',get:r=>link(target(r)),sort:target,cls:'t'};
+const hostSearch=r=>[target(r),r.host,r.title,(r.tech||[]).join(' '),r.server,r.cdn,(r.ips||[]).join(' '),r.cname,reasonsText(r)].join(' ');
+const statusFacet={label:'Status',get:r=>r.status?String(r.status)[0]+'xx':'DNS only',order:v=>v==='DNS only'?9:+v[0]};
+function tabTable(sec,t,opts){const tb=Table(opts);t.table=tb;sec.appendChild(tb.root)}
+const changesCount=D.first_run?0:D.changes.hosts.length+D.changes.findings.length+D.changes.urls_total;
+const runAlerts=D.notes.skipped.length+D.stages.filter(s=>s.status==='failed').length;
+const TABS=[
+  {id:'overview',label:'Overview',render:renderOverview},
+  {id:'leads',label:'Leads',count:leadRows.length,render(sec,t){tabTable(sec,t,{rows:leadRows,placeholder:'Search leads: host, title, reason, tech',
+    empty:['No leads','Nothing matched a scoring rule. Every host is listed under Hosts.'],search:hostSearch,open:openHost,defaultSort:0,
+    facets:[{label:'Priority',get:r=>band(r.score),name:v=>BAND_LABEL[v],order:v=>bandOrder[v]},{label:'Change',get:r=>r.new?'new':null,name:()=>'new since last run'}],
+    cols:[scoreCol,targetCol,{label:'Why',get:r=>reasonsText(r),tip:reasonsText,cls:'clip'},{label:'Status',get:r=>status(r.status),sort:r=>r.status||0,cls:'w1'},
+      {label:'Title',get:r=>r.title,tip:r=>r.title||'',sort:r=>(r.title||'').toLowerCase(),cls:'clip'},
+      {label:'Similar',get:r=>r.similar&&r.similar.length?fmt(r.similar.length):'',sort:r=>(r.similar||[]).length,desc:1,cls:'num'},
+      {label:'',get:r=>r.new?el('span','pill new','new'):null,cls:'w1'}]})}},
+  {id:'findings',label:'Findings',count:D.findings.length,alert:D.findings.some(f=>sevRank(f.severity)<=2),render(sec,t){tabTable(sec,t,{rows:D.findings,placeholder:'Search findings',
+    empty:['No findings','No takeover candidates, scanner hits, sensitive files, JS secrets, parameters or public buckets.'],
+    search:f=>[f.kind,f.host,f.template,f.name,f.matched,f.severity].join(' '),open:openFinding,defaultSort:0,
+    facets:[{label:'Kind',get:f=>f.kind,name:k=>KIND[k]||k},{label:'Severity',get:f=>f.severity,order:sevRank}],
+    cols:[{label:'Severity',get:f=>el('span','pill '+sevBand(f.severity),f.severity||'unknown'),sort:f=>sevRank(f.severity),cls:'w1'},
+      {label:'Kind',get:f=>KIND[f.kind]||f.kind,sort:f=>f.kind,cls:'w1'},{label:'Host',get:f=>f.host||'—',sort:f=>f.host,cls:'t'},
+      {label:'What',get:f=>f.template,sort:f=>f.template,cls:'mono'},{label:'Detail',get:f=>f.name,tip:f=>f.matched||'',cls:'clip'},
+      {label:'Evidence',get:f=>f.ev,cls:'mono faint'}]})}},
+  {id:'hosts',label:'Hosts',count:H.length,render(sec,t){tabTable(sec,t,{rows:H,placeholder:'Search hosts: name, IP, title, tech, CNAME',
+    empty:['No hosts','Nothing resolved inside scope. Check scope.txt and the Run tab.'],search:hostSearch,open:openHost,defaultSort:0,
+    facets:[statusFacet,{label:'Signal',get:r=>[r.score>0?'scored':'unscored',r.new?'new':null,r.cdn?'behind CDN':null]}],
+    cols:[scoreCol,targetCol,{label:'Status',get:r=>status(r.status),sort:r=>r.status||0,cls:'w1'},
+      {label:'Title',get:r=>r.title,tip:r=>r.title||'',sort:r=>(r.title||'').toLowerCase(),cls:'clip'},
+      {label:'Tech',get:techList,tip:techList,cls:'clip'},
+      {label:'CDN',get:r=>r.cdn,sort:r=>r.cdn||'',cls:'w1'},
+      {label:'Cluster',get:r=>r.cluster?'#'+r.cluster+(r.csize>1?' ×'+r.csize:''):'',sort:r=>-(r.csize||0),cls:'w1 mono'}]})}},
+  {id:'urls',label:'URLs',count:D.urls_total,render(sec,t){
+    if(D.urls_total>D.urls.length)sec.appendChild(put(el('div','callout info'),el('b',null,'Showing '+fmt(D.urls.length)+' of '+fmt(D.urls_total)+'.'),el('span',null,'The full list is in urls-interesting.txt.')));
+    tabTable(sec,t,{rows:D.urls,placeholder:'Search URLs',empty:['No interesting URLs','No archived or crawled URL matched a category (sensitive, docs, api, redirect, params).'],
+    search:u=>u.url+' '+u.cats.join(' '),defaultSort:0,
+    facets:[{label:'Category',get:u=>u.cats},{label:'Checked',get:u=>u.status==null?'not checked':u.status===200?'200':'other',order:v=>v==='200'?0:v==='other'?1:2}],
+    cols:[{label:'Status',get:u=>u.status==null?el('span','faint','—'):status(u.status),sort:u=>u.status==null?999:u.status,cls:'w1'},
+      {label:'URL',get:u=>link(u.url),sort:u=>u.url,cls:'t'},
+      {label:'Categories',get:u=>{const p=el('div','pills');for(const c of u.cats)p.appendChild(el('span','pill'+(c==='sensitive'?' hi':c==='docs'||c==='api'?' low':''),c));return p},sort:u=>u.cats.join(',')}]})}},
+  {id:'changes',label:'Changes',count:changesCount||null,render:renderChanges},
+  {id:'run',label:'Run',count:runAlerts||null,alert:runAlerts>0,render:renderRun},
+];
+function renderChanges(sec){
+  if(D.first_run){sec.appendChild(panel('Changes since last run',null,emptyState(['First run','A baseline of '+fmt(D.counts.resolved)+' hosts was recorded. Run the same command again to see what changed.'])));return}
+  const C=D.changes;
+  if(!C.hosts.length&&!C.findings.length&&!C.urls.length){sec.appendChild(panel('Changes since last run',null,emptyState(['No changes','Same hosts, URLs and findings as the previous run.'])));return}
+  const s=el('div','stack');
+  if(C.hosts.length){const rows=C.hosts.map(h=>hostIdx[h]!=null?H[hostIdx[h]]:{host:h,score:0}).sort((a,b)=>b.score-a.score);
+    const ul=el('ul','leadlist');for(const r of rows){const b=btn('',null,()=>hostIdx[r.host]!=null?openHost(r):null),mid=el('div');put(mid,el('div','t',target(r)),el('div','r',reasonsText(r)));put(b,scorePill(r.score||0),mid,el('span'));put(ul,put(el('li'),b))}
+    s.appendChild(panel('New hosts ('+fmt(C.hosts.length)+')',null,ul))}
+  if(C.findings.length){const t=Table({rows:C.findings,search:f=>[f.kind,f.host,f.template,f.name].join(' '),open:openFinding,placeholder:'Search new findings',
+      cols:[{label:'Severity',get:f=>el('span','pill '+sevBand(f.severity),f.severity),cls:'w1'},{label:'Kind',get:f=>KIND[f.kind]||f.kind,cls:'w1'},{label:'Host',get:f=>f.host,cls:'t'},{label:'What',get:f=>f.template+(f.name?' · '+f.name:''),cls:'clip'}]});
+    s.appendChild(put(el('div'),put(el('h3','label','New findings ('+fmt(C.findings.length)+')')),t.root))}
+  if(C.urls.length){const t=Table({rows:C.urls.map(u=>({url:u})),search:u=>u.url,placeholder:'Search new URLs',cols:[{label:'URL',get:u=>link(u.url),cls:'t'}]});
+    s.appendChild(put(el('div'),el('h3','label','New interesting URLs ('+fmt(C.urls_total)+')'+(C.urls_total>C.urls.length?' — first '+fmt(C.urls.length)+', full list in new.md':'')),t.root))}
+  sec.appendChild(s);
+}
+function renderRun(sec){
+  const N=D.notes, g=el('div','grid2'), left=el('div','stack'), right=el('div','stack');
+  if(D.stages.length){const ul=el('ul','pipe'), max=Math.max(1,...D.stages.map(s=>s.secs));
+    for(const s of D.stages){const ok=s.status==='ok';const li=el('li',ok?null:'bad');
+      const tr=el('div','bars');const track=el('div','track'),f=el('div','fill');f.style.width=(100*s.secs/max).toFixed(1)+'%';track.appendChild(f);
+      put(li,el('span','ic '+(ok?'ok':'bad'),ok?'✓':'✗'),el('span','mono',s.stage),put(tr,track),el('span','n',s.secs+'s'));
+      li.title=s.stage+': '+s.status;ul.appendChild(li)}
+    left.appendChild(panel('Pipeline',el('span','faint',fmt(D.stages.reduce((a,s)=>a+s.secs,0))+'s total'),put(el('div','body'),ul)))}
+  else left.appendChild(panel('Pipeline',null,emptyState(['No stage timings','This workspace was produced before stage timing was recorded, or analysis ran on its own.'])));
+  const dq=[...N.skipped.map(s=>['Skipped / degraded',s]),...Object.entries(N.bad_lines).map(([k,v])=>['Unparseable lines',fmt(v)+' in '+k])];
+  if(dq.length){const ul=el('ul','plain');for(const [k,v] of dq)put(ul,put(el('li'),el('b',null,k+': '),v));left.appendChild(panel('Data quality',null,put(el('div','body'),ul)))}
+  else left.appendChild(panel('Data quality',null,put(el('div','body muted'),'Every stage ran with its preferred tool and all tool output parsed.')));
+  if(N.buckets.length){const t=Table({rows:N.buckets,search:b=>[b.name,b.provider,b.state,b.url].join(' '),placeholder:'Search buckets',facets:[{label:'State',get:b=>b.state}],
+      cols:[{label:'State',get:b=>el('span','pill'+(b.state==='public'?' hi':''),b.state),sort:b=>b.state!=='public',cls:'w1'},{label:'Bucket',get:b=>b.name,sort:b=>b.name,cls:'mono'},{label:'Provider',get:b=>b.provider,cls:'w1'},{label:'URL',get:b=>link(b.url),cls:'t'}]});
+    left.appendChild(put(el('div'),el('h3','label','Cloud buckets — name-guessed, ownership unverified'),t.root))}
+  const tl=el('div','tools');for(const t of D.tools){const [n,v]=t.split(' ');put(tl,put(el('span','pill'),n+' ',el('span','faint',v||'')))}
+  right.appendChild(panel('Tools',null,put(el('div','body'),D.tools.length?tl:el('span','muted','Not recorded.'))));
+  if(N.wildcards.length){const ul=el('ul','plain mono');for(const w of N.wildcards)put(ul,el('li',null,w));right.appendChild(panel('Wildcard DNS zones',el('span','faint','answers filtered'),put(el('div','body'),ul)))}
+  if(N.asn.length){const ul=el('ul','plain mono');for(const a of N.asn.slice(0,100))put(ul,el('li',null,a));right.appendChild(panel('ASN ranges outside scope',el('span','faint','not scanned'),put(el('div','body'),put(el('p','muted'),'Add a range to scope.txt only if the program lists it.'),ul)))}
+  put(g,left,right);sec.appendChild(g);
+}
+
+// ---- router: each tab is built once, on first open
+const nav=$('tabs'), main=$('main'), secs={};
+for(const t of TABS){const a=el('a');a.href='#'+t.id;put(a,t.label);if(t.count)put(a,el('span','count'+(t.alert?' alert':''),fmt(t.count)));t.link=a;nav.appendChild(a)}
+function show(id){
+  const t=TABS.find(x=>x.id===id)||TABS[0];
+  if(!secs[t.id]){const s=el('section','stack');s.id='tab-'+t.id;s.setAttribute('aria-label',t.label);t.render(s,t);if(!s.children.length)s.appendChild(emptyState(['Nothing to show','']));secs[t.id]=s;main.appendChild(s)}
+  for(const k in secs)secs[k].hidden=k!==t.id;
+  for(const x of TABS){if(x===t)x.link.setAttribute('aria-current','page');else x.link.removeAttribute('aria-current')}
+  document.title=t.label+' · '+D.domain+' · recon';
+  return t}
+function goFacet(tab,label,v){location.hash=tab;const t=show(tab);if(t.table)t.table.setFacet(label,v)}
+function goQuery(tab,q){location.hash=tab;const t=show(tab);if(t.table)t.table.setQuery(q)}
+window.addEventListener('hashchange',()=>{show(location.hash.slice(1));window.scrollTo(0,0)});
+document.addEventListener('keydown',e=>{
+  if(e.key==='/'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&!drawer.open){const t=TABS.find(x=>secs[x.id]&&!secs[x.id].hidden);if(t&&t.table){e.preventDefault();t.table.focus()}}});
+
+// ---- header
+$('target').textContent=D.domain;
+const meta=$('meta');put(meta,D.profile?el('span',null,'profile '+D.profile):null,el('span',null,D.time),D.first_run?el('span',null,'first run (baseline)'):null);
+function setTheme(t){document.documentElement.dataset.theme=t;$('theme-l').textContent=t==='dark'?'Dark':'Light';try{localStorage.setItem('recon-theme',t)}catch(e){}}
+$('theme-l').textContent=document.documentElement.dataset.theme==='dark'?'Dark':'Light';
+$('theme').addEventListener('click',()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
+show(location.hash.slice(1));
+})();
+</script></body></html>

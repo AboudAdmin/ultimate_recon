@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Mimics jsluice output format (urls / secrets modes) for every file argument.
+printf 'jsluice %s\n' "$*" >>"${STUB_LOG:-/dev/null}"
+mode=$1; shift
+for f in "$@"; do
+  f=${f#./}
+  if [[ $mode == urls ]]; then
+    printf '{"url":"/api/v2/internal/flags","queryParams":[],"bodyParams":[],"method":"GET","type":"fetch","filename":"%s"}\n' "$f"
+  elif [[ $mode == secrets ]]; then
+    printf '{"kind":"AWSAccessKey","data":{"key":"AKIAJSLUICEKEY000001"},"filename":"%s","severity":"high","context":null}\n' "$f"
+  fi
+done

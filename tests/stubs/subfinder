@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/_common.sh"
+if has -version "$@"; then echo "Current Version: v2.6.0" >&2; exit 0; fi
+printf '%s\n' www.example.com app.example.com jenkins.staging.example.com gone.example.com corp.example.com junk.other.org
+[[ -f "$STUB_DIR/extra" ]] && cat "$STUB_DIR/extra"
+exit 0

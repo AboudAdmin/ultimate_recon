@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/_common.sh"
+if has -version "$@"; then echo "Nuclei Engine Version: v3.3.0" >&2; exit 0; fi
+out=$(arg -o "$@")
+: >"$out"
+if has -as "$@"; then
+  echo '{"template-id":"jenkins-panel","info":{"name":"Jenkins panel","severity":"medium","tags":["panel"]},"host":"https://jenkins.staging.example.com","matched-at":"https://jenkins.staging.example.com/"}' >"$out"
+fi

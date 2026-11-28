@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Mimics dnsx: A/AAAA/CNAME mode, CNAME-only mode, and -rcode nxdomain mode.
+source "$(dirname "$0")/_common.sh"
+if has -version "$@"; then echo "Current Version: v1.2.2" >&2; exit 0; fi
+in=$(arg -l "$@"); out=$(arg -o "$@")
+ip_of() { case $1 in
+  www.example.com) echo 10.0.0.2;; app.example.com) echo 10.0.0.3;; jenkins.staging.example.com) echo 10.0.0.1;;
+  api.example.com) echo 10.0.0.4;; hidden-api.example.com) echo 10.0.0.5;; dev.example.com) echo 10.0.0.6;;
+  grafana.example.com) echo 10.0.0.9;; vpn.example.com) echo 10.0.5.1;; corp.example.com) echo 10.9.9.9;; *) return 1;; esac; }
+while IFS= read -r h; do
+  if has -ptr "$@"; then
+    [[ $h == 10.0.5.1 ]] && printf '{"host":"%s","ptr":["vpn.example.com"],"status_code":"NOERROR"}
+' "$h"
+  elif has -a "$@"; then
+    if ip=$(ip_of "$h"); then printf '{"host":"%s","a":["%s"],"status_code":"NOERROR"}\n' "$h" "$ip"; fi
+  elif has -cname "$@"; then
+    [[ $h == gone.example.com ]] && printf '{"host":"%s","cname":["oldapp.herokuapp.com"],"status_code":"NOERROR"}\n' "$h"
+  elif [[ "$(arg -rcode "$@")" == nxdomain ]]; then
+    [[ $h == oldapp.herokuapp.com ]] && printf '{"host":"%s","status_code":"NXDOMAIN"}\n' "$h"
+  fi
+done <"$in" >"$out"
+exit 0

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Mimics Arjun's -oJ output for every target in -i.
+source "$(dirname "$0")/_common.sh"
+in=$(arg -i "$@"); out=$(arg -oJ "$@")
+{ echo "{"; sep=""
+  while IFS= read -r u; do printf '%s"%s": {"headers": {}, "method": "GET", "params": ["debug", "admin"]}' "$sep" "$u"; sep=","; done <"$in"
+  echo "}"; } >"$out"

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Offline curl: fake crt.sh, capture webhooks, fail everything else.
+source "$(dirname "$0")/_common.sh"
+for a in "$@"; do
+  case $a in
+    *crt.sh*) printf '%s' '[{"name_value":"api.example.com\n*.example.com"},{"name_value":"x.corp.example.com"}]' >"$(arg -o "$@")"; exit 0;;
+    @*) cp "${a#@}" "$STUB_DIR/webhook.json"; exit 0;;
+  esac
+done
+exit 22

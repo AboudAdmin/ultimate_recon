@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/_common.sh"
+if has -version "$@"; then echo "Current Version: v1.1.1" >&2; exit 0; fi
+printf '%s\n' 10.0.5.0/30 198.51.100.0/24

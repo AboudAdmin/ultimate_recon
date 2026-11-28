@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/_common.sh"
+if has -version "$@"; then echo "Current Version: v1.1.0" >&2; exit 0; fi
+out=$(arg -o "$@")
+cat >"$out" <<JSON
+{"request":{"endpoint":"http://127.0.0.1:${JS_PORT}/main.js","source":"https://app.example.com/","tag":"script"}}
+{"request":{"endpoint":"https://app.example.com/login?next=/home","source":"https://app.example.com/","tag":"a"}}
+{"request":{"endpoint":"https://hidden-api.example.com/v1/ping","source":"https://app.example.com/","tag":"a"}}
+{"request":{"endpoint":"https://corp.example.com/admin","source":"https://app.example.com/","tag":"a"}}
+JSON

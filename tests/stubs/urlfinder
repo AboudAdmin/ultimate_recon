@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/_common.sh"
+if has -version "$@"; then echo "Current Version: v0.0.3" >&2; exit 0; fi
+printf '%s\n' https://www.example.com/db.sql https://www.example.com/item?id=1 https://www.example.com/item?id=2 \
+  https://www.example.com/logo.png https://corp.example.com/backup.zip

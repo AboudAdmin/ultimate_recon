@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# The Python 'httpx' CLI: same name, different tool.
+printf 'httpx %s\n' "$*" >>"${STUB_LOG:-/dev/null}"
+echo "Usage: httpx <URL> [OPTIONS]" >&2; exit 2

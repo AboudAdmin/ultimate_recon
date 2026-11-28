@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/_common.sh"
+printf '%s\n' dev.example.com corp-dev.corp.example.com www.example.com

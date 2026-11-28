@@ -1,95 +1,37 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Quick-start examples for Ultimate Recon v4, plus a check of which tools are installed.
+cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
 
-# ==========================================
-# Quick Start Examples for Ultimate Recon
-# ==========================================
+cat <<'EOF'
+Ultimate Recon v4 — examples (replace example.com and scope.txt with your program's)
 
-echo "Ultimate Recon Framework - Quick Start Examples"
-echo "================================================"
-echo ""
+  printf '*.example.com\nexample.com\n!corp.example.com\n' > scope.txt
 
-# Colors
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-CYAN='\033[0;36m'
-NC='\033[0m'
+  ./recon.sh -d example.com -s scope.txt                       # standard profile
+  ./recon.sh -d example.com -p passive                         # no traffic to the target, no scope file needed
+  ./recon.sh -d example.com -s scope.txt -p deep --nuclei      # + permutations, ports, nuclei, screenshots
+  ./recon.sh -d example.com -s scope.txt --rate 10 --header 'X-Bug-Bounty: yourhandle'
+  ./recon.sh -d example.com --resume                           # continue an interrupted run
+  ./recon.sh -d example.com --analyze-only                     # re-score without network traffic
+  ./recon.sh -d example.com -s scope.txt --webhook URL         # alert on new high-signal items
 
-echo -e "${CYAN}These are example commands to get you started.${NC}"
-echo -e "${CYAN}Replace 'example.com' with your target domain.${NC}"
-echo ""
+Then open recon_example.com/TRIAGE.md
 
-echo -e "${GREEN}1. Basic Scan (Recommended for first-time users)${NC}"
-echo "   ./ultimate-recon.sh -d example.com"
-echo ""
+Installed tools:
+EOF
 
-echo -e "${GREEN}2. View Help Message${NC}"
-echo "   ./ultimate-recon.sh -h"
-echo ""
-
-echo -e "${GREEN}3. Custom Output Directory${NC}"
-echo "   ./ultimate-recon.sh -d example.com -o my_scan_results"
-echo ""
-
-echo -e "${GREEN}4. High-Performance Scan (More threads)${NC}"
-echo "   ./ultimate-recon.sh -d example.com -t 150"
-echo ""
-
-echo -e "${GREEN}5. Quiet Mode (Minimal output, good for scripts)${NC}"
-echo "   ./ultimate-recon.sh -d example.com -q"
-echo ""
-
-echo -e "${GREEN}6. Skip Nuclei Scan (Faster, passive only)${NC}"
-echo "   ./ultimate-recon.sh -d example.com --no-nuclei"
-echo ""
-
-echo -e "${GREEN}7. Complete Custom Example${NC}"
-echo "   ./ultimate-recon.sh -d example.com -o bug_bounty -t 100 -q"
-echo ""
-
-echo "================================================"
-echo ""
-echo -e "${YELLOW}Installation Check:${NC}"
-echo ""
-
-# Check if script exists
-if [[ -f "ultimate-recon.sh" ]]; then
-    echo -e "${GREEN}✓${NC} ultimate-recon.sh found"
+if python3 -c 1 >/dev/null 2>&1 || python -c 'import sys; sys.exit(sys.version_info < (3, 8))' >/dev/null 2>&1; then
+    echo "  ok python 3"
 else
-    echo -e "${RED}✗${NC} ultimate-recon.sh not found in current directory"
+    echo "  -  python 3.8+ (required)"
 fi
-
-# Check if executable
-if [[ -x "ultimate-recon.sh" ]]; then
-    echo -e "${GREEN}✓${NC} Script is executable"
-else
-    echo -e "${YELLOW}!${NC} Script is not executable. Run: chmod +x ultimate-recon.sh"
-fi
-
-echo ""
-echo -e "${YELLOW}Required Tools:${NC}"
-
-# Check for required tools
-check_tool() {
-    if command -v $1 &>/dev/null; then
-        echo -e "${GREEN}✓${NC} $1 installed"
+for t in curl subfinder dnsx httpx katana urlfinder gau jsluice nuclei alterx gowitness notify; do
+    if ! command -v "$t" >/dev/null 2>&1; then
+        printf '  -  %s\n' "$t"
+    elif [[ $t == httpx ]] && ! httpx -version 2>&1 </dev/null | grep -qi projectdiscovery; then
+        printf '  !  httpx (not ProjectDiscovery httpx: set HTTPX_BIN)\n'
     else
-        echo -e "${RED}✗${NC} $1 NOT installed"
-        if [[ -n "$2" ]]; then
-            echo "   Install: $2"
-        fi
+        printf '  ok %s\n' "$t"
     fi
-}
-
-check_tool "subfinder" "go install -v github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest"
-check_tool "httpx" "go install -v github.com/projectdiscovery/httpx/cmd/httpx@latest"
-check_tool "curl"
-
-echo ""
-echo -e "${YELLOW}Optional Tools:${NC}"
-check_tool "nuclei" "go install -v github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest"
-
-echo ""
-echo "================================================"
-echo -e "${CYAN}Ready to start? Try:${NC}"
-echo -e "${YELLOW}./ultimate-recon.sh -h${NC}"
-echo ""
+done
+echo "Missing tools are skipped; ./install.sh installs them."
