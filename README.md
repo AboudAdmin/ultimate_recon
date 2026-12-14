@@ -1,310 +1,701 @@
+# Ultimate Recon
+
 <div align="center">
 
-  <img src="docs/assets/readme-hero.svg" alt="Ultimate Recon — discover broadly, prioritize intelligently, investigate with evidence" width="100%">
+<img src="docs/assets/readme-hero.svg" alt="Ultimate Recon — Evidence-driven reconnaissance and intelligence" width="100%">
 
-  <p><strong>An evidence-led reconnaissance pipeline for bug bounty hunters and security teams.</strong></p>
+### Discover more. Understand better. Prioritize smarter.
 
-  <p>
-    <a href="#-at-a-glance">At a glance</a> &nbsp;·&nbsp;
-    <a href="#-the-workflow">Workflow</a> &nbsp;·&nbsp;
-    <a href="#-get-started">Get started</a> &nbsp;·&nbsp;
-    <a href="#-profiles">Profiles</a> &nbsp;·&nbsp;
-    <a href="#-inside-the-report">Report</a> &nbsp;·&nbsp;
-    <a href="docs/USAGE.md">Full usage guide</a>
-  </p>
+An evidence-driven reconnaissance pipeline built for bug bounty hunters and security professionals.
 
-  <p>
-    <sub>ASSET DISCOVERY</sub> &nbsp; ◆ &nbsp;
-    <sub>RECONNAISSANCE INTELLIGENCE</sub> &nbsp; ◆ &nbsp;
-    <sub>CHANGE TRACKING</sub>
-  </p>
+[Overview](#overview) · [Features](#features) · [Workflow](#reconnaissance-workflow) · [Installation](#installation) · [Usage](#usage) · [Documentation](#documentation) · [Responsible Use](#responsible-use)
+
+<br>
+
+**ASSET DISCOVERY** &nbsp; ◆ &nbsp; **INTELLIGENCE** &nbsp; ◆ &nbsp; **PRIORITIZATION** &nbsp; ◆ &nbsp; **CHANGE TRACKING**
 
 </div>
 
-> [!IMPORTANT]
-> **Use only within an explicitly authorized scope.** Active stages send traffic to target systems. A tool disclaimer does not grant permission. Read the [legal and responsible-use notice](#-legal--responsible-use).
+---
+
+> [!CAUTION]
+> **Authorized security testing only.**
+>
+> Ultimate Recon must only be used against assets you own or are explicitly authorized to assess. Active reconnaissance can generate traffic and interact with third-party infrastructure. Always verify the applicable scope, program rules, and rate limits before running a scan.
+>
+> See [Responsible Use & Legal Disclaimer](#responsible-use) before using this software.
+
+## Overview
+
+Reconnaissance is one of the most important stages of a security assessment. However, collecting thousands of subdomains, URLs, endpoints, and technologies does not automatically lead to useful discoveries.
+
+The real challenge is turning that information into actionable intelligence.
+
+**Ultimate Recon** is a modular reconnaissance pipeline that combines established security tools with a dedicated analysis and prioritization engine.
+
+Instead of simply generating large lists of assets, it helps researchers:
+
+- Discover and organize assets within an authorized scope.
+- Identify exposed services and interesting technologies.
+- Collect URLs, JavaScript files, and potential endpoints.
+- Reduce noise through filtering and host clustering.
+- Identify potentially interesting security signals.
+- Prioritize investigation targets using explainable scoring.
+- Preserve evidence and compare results across multiple runs.
+
+The goal is simple:
+
+**Spend less time sorting reconnaissance output and more time investigating meaningful security leads.**
+
+## Why Ultimate Recon?
+
+Traditional reconnaissance workflows often leave researchers with fragmented tool output, duplicated assets, noisy results, and little context about what deserves attention.
+
+Ultimate Recon addresses these problems through an integrated workflow.
+
+| Challenge | How Ultimate Recon helps |
+|---|---|
+| Too much reconnaissance noise | Filtering, normalization, and host clustering |
+| Thousands of discovered assets | Organized inventory and categorized results |
+| Unclear investigation priorities | Explainable lead-scoring engine |
+| Difficult evidence tracking | Raw output references attached to leads |
+| Repeated reconnaissance work | Historical state and change detection |
+| Expensive repeated collection | Offline analysis of previously collected data |
+| Fragmented results | Consolidated HTML report |
+
+## Features
+
+### 01. Asset Discovery
+
+Build an organized inventory of assets associated with an authorized target.
+
+- Passive subdomain enumeration.
+- DNS resolution and record collection.
+- Wildcard DNS detection and filtering.
+- Subdomain permutation support.
+- Certificate transparency sources.
+- Optional ASN-based expansion, constrained by configured scope information.
+
+### 02. HTTP Intelligence
+
+Discover and characterize accessible web services.
+
+- HTTP and HTTPS probing.
+- Status-code collection.
+- Page title extraction.
+- Technology identification.
+- CDN detection.
+- Favicon hashing.
+- Similar-host clustering.
+- Representative-host selection.
+
+Host clustering helps reduce redundant crawling and scanning of websites that appear to share the same infrastructure or content.
+
+### 03. URL & Endpoint Intelligence
+
+Collect and organize historical and discovered web resources.
+
+- Archived URL collection.
+- URL normalization and deduplication.
+- Endpoint categorization.
+- JavaScript file discovery.
+- JavaScript endpoint extraction.
+- Endpoint-to-source attribution.
+- Sensitive-value redaction.
+- Optional hidden-parameter discovery.
+
+### 04. Security Signals
+
+Identify potential investigation opportunities through selected checks.
+
+- Potential dangling CNAME detection.
+- Technology-aware Nuclei checks.
+- Optional cloud bucket checks for guessed names.
+- Screenshot collection.
+- Additional indicators derived from collected reconnaissance data.
+
+These checks identify candidates for manual investigation. They do not establish that a vulnerability exists.
+
+### 05. Intelligent Prioritization
+
+Turn collected information into ranked investigation leads.
+
+- Explainable scoring rules.
+- Positive and negative scoring factors.
+- Suggested next investigation steps.
+- Evidence references.
+- Prioritized triage output.
+
+### 06. Historical Intelligence
+
+Maintain context between reconnaissance runs.
+
+- Historical host tracking.
+- URL change detection.
+- Finding history.
+- New asset identification.
+- Change summaries.
+- Optional notifications for high-signal discoveries.
+
+### 07. Reporting
+
+Generate a consolidated, self-contained HTML report.
+
+- Overview metrics.
+- Prioritized leads.
+- Findings.
+- Host inventory.
+- URL inventory.
+- Historical changes.
+- Execution details.
+
+The report works offline and does not require external CDNs or remote resources.
 
 ---
 
-## ◈ At a glance
-
-Reconnaissance can produce an overwhelming amount of data: subdomains, DNS records, live hosts, URLs, JavaScript files, technologies, and potential security signals. The hard part is not simply collecting more—it is deciding **where to look next**.
-
-**Ultimate Recon** orchestrates established reconnaissance tools, preserves their raw output, and analyzes the results into a prioritized set of leads. Each lead is accompanied by the reason it was ranked, a suggested next step, and a pointer to its supporting evidence.
-
-<table>
-  <tr>
-    <td width="33%" valign="top">
-      <strong>01 / Discover</strong><br>
-      <sub>Build an inventory of in-scope assets and exposed services.</sub>
-    </td>
-    <td width="33%" valign="top">
-      <strong>02 / Understand</strong><br>
-      <sub>Cluster related hosts and turn raw output into useful context.</sub>
-    </td>
-    <td width="33%" valign="top">
-      <strong>03 / Prioritize</strong><br>
-      <sub>Rank leads, explain the score, and preserve evidence.</sub>
-    </td>
-  </tr>
-</table>
-
-### What makes it useful?
-
-- **Less noise:** wildcard DNS responses are filtered, look-alike hosts are clustered, and parked pages are deprioritized.
-- **Clearer priorities:** named scoring rules produce a score from **−30 to +50**, rather than an unexplained ranking.
-- **Evidence attached:** leads include next steps and references to the raw files behind them.
-- **A memory between runs:** historical state makes newly observed hosts, URLs, and findings easier to identify.
-- **Analysis without another scan:** preserved raw output can be re-analyzed without sending additional traffic.
-
-<sub>Runtime: Bash 4+ and Python 3.8+ (standard library only) · Linux, macOS, and WSL · External tools are optional and not bundled.</sub>
-
----
-
-## ◈ The workflow
+## Reconnaissance Workflow
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/pipeline-dark.svg">
-  <img src="docs/assets/pipeline-light.svg" alt="Ultimate Recon workflow: scope, discovery, probing, extraction and checks, followed by filtering, clustering, scoring, change detection and reports" width="100%">
+  <img src="docs/assets/pipeline-light.svg" alt="Ultimate Recon pipeline architecture" width="100%">
 </picture>
 
-<p align="center"><sub>Collection is orchestrated by Bash. Analysis and report generation are handled by <code>lib/analyze.py</code>.</sub></p>
+Ultimate Recon separates data collection from analysis.
 
-The scope file is applied throughout the pipeline. Original tool output is retained in `raw/`; analysis runs afterwards, which allows an existing workspace to be resumed or rescored without repeating collection. Missing optional tools can cause a stage to be skipped or use its fallback, with the run details reflected in the output.
+Bash orchestrates the reconnaissance stages, while the Python analysis engine processes the collected information, evaluates leads, compares historical data, and generates reports.
 
-### Pipeline map
+### Pipeline breakdown
 
-| Stage | What happens | Tools / outputs |
-|:--|:--|:--|
-| **01 · Discover** | Passive subdomains, certificate transparency, A/AAAA/CNAME resolution, wildcard filtering, permutations, and ASN ranges constrained to scope CIDRs. | `subfinder` · `dnsx` · `alterx` · `asnmap` |
-| **02 · Probe** | HTTP status, title, technologies, CDN, and favicon hash. Similar hosts are clustered; one representative per cluster is crawled and scanned. | `httpx` · `katana` |
-| **03 · Extract** | Archived URL normalization and categorization; JavaScript analysis; endpoint attribution to source pages; secret redaction. | `urlfinder` · `gau` · `jsluice` · `Arjun` |
-| **04 · Check** | Dangling-CNAME takeover candidates, technology-selected Nuclei templates, name-guessed S3/GCS bucket checks, and screenshots. | `nuclei` · `gowitness` |
-| **05 · Prioritize** | Named scoring rules, suggested next steps, and evidence pointers for each lead. | `TRIAGE.md` · `report.html` |
-| **06 · Track** | Append-only history for hosts, URLs, and findings; change summaries and notifications for new high-signal items. | `new.md` · `notify` |
+| Stage | Process | Main outputs |
+|---|---|---|
+| 01 — Discover | Subdomains, DNS, passive sources, filtering | Asset inventory |
+| 02 — Probe | HTTP checks, technologies, host clustering | HTTP intelligence |
+| 03 — Extract | URLs, JavaScript, endpoints, parameters | Endpoint intelligence |
+| 04 — Check | Security signals and optional checks | Potential leads |
+| 05 — Analyze | Filtering, correlation, scoring | Prioritized leads |
+| 06 — Track | Historical comparisons and notifications | Change intelligence |
+| 07 — Report | Consolidation and presentation | HTML dashboard |
+
+### Evidence-first architecture
+
+An important design principle is that analysis should not destroy or replace the original collection data.
+
+- Original tool output is preserved in `raw/`.
+- Analysis operates on collected data.
+- Leads reference their supporting evidence.
+- Historical state enables comparisons.
+- Existing data can be re-analyzed without repeating network activity.
+
+This makes investigations easier to reproduce, review, and validate.
 
 ---
 
-## ◈ Get started
+## Prioritization Engine
+
+One of Ultimate Recon's central features is its evidence-based prioritization system.
+
+A reconnaissance tool can discover thousands of assets, but not all assets deserve equal attention.
+
+The analysis engine assigns scores to potential leads using named scoring rules.
+
+<details>
+<summary><strong>How the scoring system works</strong></summary>
+
+The documented scoring range is **-30 to +50**.
+
+Positive signals increase investigation priority, while negative signals reduce the priority of potentially noisy or less interesting results.
+
+Examples of relevant signals include:
+
+| Signal | Interpretation |
+|---|---|
+| Potential dangling CNAME | Infrastructure configuration worth investigating |
+| Exposed Jenkins instance | Potentially interesting administrative service |
+| Non-production hostname | May indicate a development or staging environment |
+| Parked or low-value page | May reduce investigation priority |
+
+The final score helps organize investigation work. It is not a probability of compromise, a severity rating, or proof of a vulnerability.
+
+Actual scoring weights and conditions are defined in the analysis implementation.
+
+</details>
+
+### Example triage output
+
+A simplified example of how an investigation lead may appear:
+
+```text
+1. gone.example.com                         SCORE: 50
+
+   +50  Potential dangling CNAME
+        oldapp.herokuapp.com
+
+   Next:
+   Verify the DNS record and investigate the
+   provider's current ownership and claim rules.
+
+   Evidence:
+   raw/dns_clean.jsonl#L5
+
+
+2. jenkins.staging.example.com               SCORE: 40
+
+   +25  Jenkins detected
+   +15  Non-production environment
+
+   HTTP: 200
+   Technology: Jenkins
+
+   Next:
+   Investigate exposed functionality and
+   authentication boundaries within scope.
+
+   Evidence:
+   raw/http.jsonl#L3
+```
+
+<sub>Illustrative example based on the documented output format, not a confirmed vulnerability report.</sub>
+
+**The researcher makes the final decision.** A high score indicates that a lead may deserve attention, not that it is exploitable.
+
+---
+
+## Installation
 
 ### Requirements
 
-| Required | Optional |
-|:--|:--|
-| Bash 4+ | External reconnaissance and scanning tools |
-| Python 3.8+ | Provider API keys for broader passive coverage |
-| `curl` | Tools installed by `install.sh` |
+| Component | Requirement |
+|---|---|
+| Operating system | Linux, macOS, or WSL |
+| Shell | Bash 4+ |
+| Python | Python 3.8+ |
+| Network utility | `curl` |
+| External tools | Optional, depending on selected stages |
 
-### 1 — Get the project
+Ultimate Recon uses external reconnaissance utilities rather than bundling every dependency into the project.
+
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/AboudAdmin/ultimate_recon.git
+
 cd ultimate_recon
+```
+
+### 2. Run the installer
+
+```bash
+chmod +x install.sh
 ./install.sh
 ```
 
-The installer sets up Go 1.24+ and supported external tools, including ProjectDiscovery utilities, `jsluice`, and `gowitness`. The pipeline can still run with reduced coverage when optional tools are absent.
+The installer prepares Go 1.24+ and supported external reconnaissance tools, including selected ProjectDiscovery utilities, `jsluice`, and `gowitness`.
 
-### 2 — Define the authorized scope
+Some integrations require additional configuration.
 
-Create `scope.txt`:
+Missing optional dependencies may result in reduced coverage or skipped stages.
+
+### 3. Check available tools
+
+```bash
+./examples.sh
+```
+
+Review the available dependencies and configure any additional tools required by your intended workflow.
+
+### 4. Configure provider credentials
+
+Some passive reconnaissance sources support broader coverage through provider API keys.
+
+For Subfinder, configure:
 
 ```text
-*.example.com
+~/.config/subfinder/provider-config.yaml
+```
+
+Follow the relevant upstream tool documentation for provider-specific configuration.
+
+---
+
+## Scope Configuration
+
+Before starting a scan, define the assets that are explicitly authorized for testing.
+
+Create a `scope.txt` file:
+
+```text
 example.com
+*.example.com
 !corp.example.com
 ```
 
-This example includes the root domain and its subdomains while excluding `corp.example.com`. Replace it with the exact assets permitted by your engagement.
+This is an illustrative configuration. Verify the exact scope syntax supported by the current implementation and make sure it matches the engagement's authorization.
 
-### 3 — Launch a scan
+Important:
+
+- A wildcard does not grant permission to test unrelated infrastructure.
+- Exclusions must be reviewed carefully.
+- Third-party hosting and service providers may have separate restrictions.
+- Never assume that ownership of a parent domain automatically authorizes every associated asset.
+
+Always verify the final scope before enabling active reconnaissance.
+
+---
+
+## Usage
+
+### Basic reconnaissance
+
+```bash
+./recon.sh -d example.com -s scope.txt
+```
+
+### Add a custom header
 
 ```bash
 ./recon.sh -d example.com -s scope.txt \
   --header 'X-Bug-Bounty: yourhandle'
 ```
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/terminal-dark.svg">
-  <img src="docs/assets/terminal-light.svg" alt="Terminal excerpt showing scan stages, timings, summary and generated report paths" width="100%">
-</picture>
-
-<p align="center"><sub>Example terminal output from the offline test stubs in <code>tests/stubs</code>.</sub></p>
-
-**Where to look first:** open `TRIAGE.md` for ranked leads. Follow the evidence references before drawing conclusions.
-
-<details>
-  <summary><strong>Peek inside a triage result</strong></summary>
-
-```markdown
-## 1. gone.example.com   score 50
-- +50 dangling CNAME → oldapp.herokuapp.com (Heroku)
-- Next: Confirm with `dig CNAME <host>`; check the provider's claim rules
-  (can-i-take-over-xyz). Claim only if the program allows a PoC.
-- Evidence: `raw/dns_clean.jsonl#L5`
-
-## 3. https://jenkins.staging.example.com   score 40
-- +25 Jenkins exposed
-- +15 non-prod environment name
-- 200 · title "Dashboard [Jenkins]" · tech: Jenkins:2.346
-- Next: Compare with production: debug endpoints, verbose errors, weaker auth.
-- Evidence: `raw/http.jsonl#L3`
-```
-
-</details>
-
-Passive coverage may require provider API keys in `~/.config/subfinder/provider-config.yaml`. Run `./examples.sh` to inspect which external tools are available.
-
----
-
-## ◈ Profiles
-
-Pick the collection depth that fits the engagement and its rules. More coverage can mean more traffic.
-
-| Profile | Includes | Target traffic |
-|:--|:--|:--|
-| `passive` | Subdomains, DNS, archived URLs. | No direct target probing; third-party sources and DNS only. |
-| `standard` · default | Probing, crawling, JavaScript, URL checks, takeover candidates. | Rate-limited probing and crawling. |
-| `deep` | Permutations, extra ports, Nuclei, screenshots. | Highest traffic; adds scanning and extra ports. |
-
-### Useful run modes
+### Passive reconnaissance
 
 ```bash
-# Passive collection
 ./recon.sh -d example.com -p passive
+```
 
-# Deep profile with Nuclei checks
-./recon.sh -d example.com -s scope.txt -p deep --nuclei
+### Standard profile
 
-# Set a gentler request rate
+```bash
+./recon.sh -d example.com -s scope.txt -p standard
+```
+
+### Deep profile
+
+```bash
+./recon.sh -d example.com -s scope.txt -p deep
+```
+
+Only use deeper profiles when the engagement explicitly permits the additional traffic and checks.
+
+### Reduce request rate
+
+```bash
 ./recon.sh -d example.com -s scope.txt --rate 10
+```
 
-# Resume an interrupted run
+### Resume an interrupted run
+
+```bash
 ./recon.sh -d example.com --resume
+```
 
-# Re-analyze saved output without network activity
+### Analyze previously collected data
+
+```bash
 ./recon.sh -d example.com --analyze-only
 ```
 
-Optional flags also enable ASN expansion, hidden-parameter discovery, bucket checks, an LLM summary, and notifications. Rate, thread, header, and user-agent settings apply to active tools.
+Offline analysis is especially useful when reviewing previous results without generating additional target traffic.
 
-For every option, configuration key, environment variable, and scope syntax, see the **[complete usage reference](docs/USAGE.md)**.
+For the complete list of supported options, configuration keys, environment variables, and scope syntax, see the [Usage Guide](docs/USAGE.md).
 
 ---
 
-## ◈ Inside the report
+## Collection Profiles
+
+Choose a profile based on the authorization and requirements of the assessment.
+
+| Profile | Coverage | Activity |
+|---|---|---|
+| `passive` | Passive discovery, DNS, archived URLs | No direct HTTP target probing intended |
+| `standard` | Standard discovery, probing, crawling, and analysis | Moderate active activity |
+| `deep` | Extended discovery, additional ports, Nuclei and screenshots | Highest activity |
+
+**Important:** Profile names do not determine authorization. Review the stages and restrictions of every engagement before execution.
+
+---
+
+## Reports & Dashboard
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/report-dark.png">
-  <img src="docs/images/report-light.png" alt="Ultimate Recon HTML report showing overview metrics, prioritized leads, HTTP status, technologies and run summary" width="100%">
+  <img src="docs/images/report-light.png" alt="Ultimate Recon HTML dashboard showing reconnaissance metrics, leads, hosts, technologies and findings" width="100%">
 </picture>
 
-<p align="center"><sub>Report preview generated from the synthetic 20,000-host test workspace.</sub></p>
+The generated `report.html` provides a centralized view of reconnaissance results.
 
-`report.html` is a self-contained, offline report. It uses no CDN and makes no external requests.
+### Dashboard sections
 
-| View | What it contains |
-|:--|:--|
-| **Overview** | Headline metrics and run summary. |
-| **Leads** | Ranked leads, score breakdowns, next steps, and evidence paths. |
-| **Findings** | Detected security signals. |
-| **Hosts** | Discovered and probed hosts. |
-| **URLs** | Collected and categorized URLs. |
-| **Changes** | Differences from previous runs. |
-| **Run** | Execution details and stage status. |
+| Section | Description |
+|---|---|
+| Overview | Main metrics and execution summary |
+| Leads | Prioritized investigation opportunities |
+| Findings | Detected security signals |
+| Hosts | Discovered and probed assets |
+| URLs | Collected and categorized URLs |
+| Changes | Differences between historical runs |
+| Run | Execution details and stage status |
 
-Tables include search, filters, and pagination. Open a lead to inspect its scoring rationale and evidence locations.
+### Report capabilities
 
----
+- Searchable tables.
+- Filtering.
+- Pagination.
+- Detailed lead inspection.
+- Scoring explanations.
+- Evidence references.
+- Offline accessibility.
 
-## ◈ Workspace & project layout
-
-| Path | Role |
-|:--|:--|
-| `recon.sh` | Main Bash entry point and pipeline orchestration. |
-| `lib/analyze.py` | Filtering, clustering, scoring, history comparison, and report generation. |
-| `docs/` | Usage guide and README visual assets. |
-| `tests/` | Test suite and offline tool stubs. |
-| `legacy/` | Retained earlier implementations. |
-| `scope.txt` | Target scope definition. |
-| `recon.conf` | Optional configuration; see the usage guide. |
-| `raw/` | Preserved external-tool output within a run workspace. |
-| `state/` | Historical data used for comparisons. |
-
-Generated reports and run data are stored in the target's workspace. See [Workspace layout](docs/USAGE.md) for the exact paths and structure.
+The HTML report is self-contained and does not depend on external CDN resources.
 
 ---
 
-## ◈ Project maturity
+## Project Structure
 
-The project has a working test suite, but some integrations and live-environment scenarios have not yet been verified. The distinction matters.
+```text
+ultimate_recon/
+│
+├── recon.sh
+│
+├── lib/
+│   └── analyze.py
+│
+├── docs/
+│   ├── USAGE.md
+│   ├── assets/
+│   └── images/
+│
+├── tests/
+│   └── stubs/
+│
+├── legacy/
+│
+├── scope.txt
+├── recon.conf
+├── install.sh
+├── examples.sh
+│
+├── TASKS.md
+├── RECON_IMPROVEMENT_ROADMAP.md
+│
+├── raw/
+├── state/
+│
+└── README.md
+```
 
-| Area | Verification |
-|:--|:--|
-| Unit tests and offline end-to-end smoke test | Verified with `bash tests/run.sh`. |
-| External-tool flags | Checked against the respective tools' `-h` output. |
-| Full `install.sh` run on Linux | Not yet verified. |
-| Real `jsluice` output and `gowitness` screenshots | Not yet verified. |
-| Full scan against a live bug bounty program | Not yet verified. |
+| Component | Responsibility |
+|---|---|
+| `recon.sh` | Main pipeline orchestration |
+| `lib/analyze.py` | Analysis, filtering, clustering, scoring, history, reporting |
+| `docs/` | Documentation and visual assets |
+| `tests/` | Tests and offline tool stubs |
+| `legacy/` | Previous implementations |
+| `scope.txt` | Authorized asset scope |
+| `recon.conf` | Optional configuration |
+| `raw/` | Preserved collection output |
+| `state/` | Historical reconnaissance data |
 
-**Know the limits:** results are leads for manual verification, not confirmed vulnerabilities. Coverage depends on installed tools, provider configuration, target responses, and profile selection. Optional stages may be skipped when dependencies are missing. This is a personal project, not a commercially supported product.
-
----
-
-## ◈ Documentation
-
-- **[Usage reference](docs/USAGE.md)** — CLI options, scope syntax, `recon.conf`, environment variables, scoring weights, workspace layout, cron monitoring, and troubleshooting.
-- **[Implementation tasks](TASKS.md)** — implemented work and verification notes.
-- **[Improvement roadmap](RECON_IMPROVEMENT_ROADMAP.md)** — design decisions and the evolution from earlier versions.
-
----
-
-## ◈ Contributing
-
-Contributions that improve reliability, clarity, or useful reconnaissance coverage are welcome.
-
-1. Run the test suite: `bash tests/run.sh`.
-2. Add tests for new behavior.
-3. Keep `lib/analyze.py` on the Python standard library only.
-4. Ensure collection behavior respects the scope file and authorized-use requirements.
-
-For security issues, avoid posting sensitive details publicly. Use GitHub's private vulnerability reporting under the **Security** tab if enabled; otherwise, open an issue asking for a private reporting channel.
-
-## ◈ Built with
-
-Ultimate Recon orchestrates external tools; it does not bundle them.
-
-- **[ProjectDiscovery](https://github.com/projectdiscovery)** — `subfinder`, `dnsx`, `httpx`, `katana`, `urlfinder`, `alterx`, `nuclei`, `notify`, and `asnmap`.
-- **[jsluice](https://github.com/BishopFox/jsluice)** · **[gowitness](https://github.com/sensepost/gowitness)**
-- **[gau](https://github.com/lc/gau)** · **[Arjun](https://github.com/s0md3v/Arjun)**
-- **[crt.sh](https://crt.sh)** · **[Wayback Machine](https://web.archive.org)**
-
-Review the documentation and licensing terms of each upstream project.
-
-## ◈ License
-
-There is currently no `LICENSE` file in this repository, so no open-source license is formally granted. Earlier README versions mentioned MIT, but that statement does not replace an actual license file.
+Generated data and reports are organized within the relevant target workspace. See the [Usage Guide](docs/USAGE.md) for the exact workspace layout.
 
 ---
 
-## ⚖ Legal & responsible use
+## Testing & Project Maturity
 
-Ultimate Recon is intended for **authorized security research, defensive testing, and education only**.
+The project includes an automated test suite and offline execution checks.
 
-- Obtain **explicit authorization** from the system owner before testing third-party assets. For bug bounty programs, follow the published scope, rules, and restrictions.
-- Unauthorized scanning, access attempts, exploitation, disruption, or data collection may violate applicable computer misuse, privacy, and other laws.
-- You are **solely responsible** for your actions and for how you use this software.
-- The author and contributors are not responsible for misuse, damage, or legal consequences resulting from unauthorized use.
-- This notice **does not grant permission** to test any system. Authorization must come from the owner or another party legally entitled to grant it.
+Run:
+
+```bash
+bash tests/run.sh
+```
+
+The documented development verification includes:
+
+| Area | Status |
+|---|---|
+| Python unit tests | Verified in the reported test run |
+| Shell checks | ShellCheck verification reported clean |
+| Offline end-to-end tests | 53/53 reported checks passed |
+| External tool integrations | Requires environment-specific verification |
+| Full installation on Linux | Not yet independently verified |
+| Complete live bug bounty assessment | Not yet independently verified |
+
+These results describe the reported development test state, not a guarantee that every integration works in every environment.
+
+### Known limitations
+
+- Results depend on installed external tools.
+- Passive coverage depends on available providers and API configuration.
+- Live target responses may differ from offline test environments.
+- Some optional integrations may be skipped.
+- Scoring prioritizes leads but cannot establish exploitability.
+- Real-world testing remains necessary to validate integrations and coverage.
+
+Ultimate Recon is a personal open-source development project and is not a commercially supported security product.
+
+---
+
+## Documentation
+
+Explore the project documentation:
+
+| Document | Purpose |
+|---|---|
+| [Usage Guide](docs/USAGE.md) | CLI options, configuration, scope, scoring, workspace and troubleshooting |
+| [Implementation Tasks](TASKS.md) | Development tasks and implementation progress |
+| [Improvement Roadmap](RECON_IMPROVEMENT_ROADMAP.md) | Project evolution and future improvements |
+
+---
+
+## Responsible Use
+
+<details open>
+<summary><strong>⚖ Legal, Ethical & Responsible Use Policy</strong></summary>
+
+### Purpose
+
+Ultimate Recon is developed for:
+
+- Authorized security research.
+- Defensive security assessments.
+- Legitimate bug bounty participation.
+- Educational cybersecurity activities.
+- Security testing conducted with appropriate permission.
+
+It is a reconnaissance and analysis tool. It does not grant permission to interact with any system.
+
+### 1. Authorization is mandatory
+
+You must:
+
+- Obtain explicit authorization before testing systems belonging to others.
+- Follow the exact scope published by bug bounty programs.
+- Respect all program-specific restrictions and testing policies.
+- Verify that every target is covered by your authorization.
+- Obtain separate permission when required for third-party infrastructure.
+- Stop testing when authorization is withdrawn or becomes unclear.
+
+A company domain, public IP address, or accessible service is not automatically an authorized target.
+
+### 2. Prohibited activities
+
+Using Ultimate Recon for any of the following is prohibited:
+
+- Unauthorized scanning or reconnaissance.
+- Unauthorized access or exploitation.
+- Attempting to compromise systems outside approved scope.
+- Denial of service or disruptive traffic generation.
+- Collecting or exposing private or confidential information without authorization.
+- Bypassing security controls or program restrictions.
+- Harassment, surveillance, or malicious targeting.
+- Any activity that violates applicable laws or regulations.
+
+### 3. Operational responsibility
+
+When conducting authorized assessments:
+
+- Prefer passive reconnaissance when appropriate.
+- Verify scope before executing active stages.
+- Use conservative request rates.
+- Respect rate limits and testing windows.
+- Avoid unnecessary requests.
+- Do not perform destructive tests without explicit permission.
+- Secure collected data, reports, and credentials.
+- Redact sensitive information before sharing results.
+- Never publish confidential findings without permission.
+- Immediately stop if unexpected disruption occurs.
+
+### 4. Third-party tools and services
+
+Ultimate Recon orchestrates external tools and may interact with external data providers and infrastructure.
+
+Each dependency and service has its own terms, policies, and limitations.
+
+Users are responsible for understanding the implications of using those services and ensuring that their activity remains authorized.
+
+### 5. Disclaimer and limitation of liability
+
+This software is provided on an "AS IS" basis, without warranties of any kind, to the extent permitted by applicable law.
+
+The author and contributors:
+
+- Do not authorize or encourage illegal activity.
+- Do not grant permission to test any target.
+- Are not responsible for how users operate the software.
+- Are not responsible for unauthorized use, misuse, damages, or legal consequences arising from user activities, to the extent permitted by applicable law.
+
+**You are solely responsible for your actions, your testing environment, and compliance with applicable laws, regulations, authorization agreements, and bug bounty program policies.**
+
+Using this software means accepting responsibility for its proper and lawful use.
+
+</details>
+
+---
+
+## Contributing
+
+Contributions that improve reliability, maintainability, documentation, and useful reconnaissance capabilities are welcome.
+
+Before submitting a contribution:
+
+1. Review the existing architecture and documentation.
+2. Run the current test suite.
+3. Add tests for new functionality.
+4. Keep `lib/analyze.py` dependent on the Python standard library only.
+5. Preserve scope enforcement.
+6. Document new configuration options and dependencies.
+7. Avoid introducing unnecessary network activity or destructive behavior.
+
+For security-related issues, do not publish sensitive vulnerability details in public issues. Use GitHub's private vulnerability reporting feature if available, or request a private reporting channel.
+
+---
+
+## Built With
+
+Ultimate Recon integrates established open-source tools and services.
+
+| Project | Purpose |
+|---|---|
+| [ProjectDiscovery](https://github.com/projectdiscovery) | Reconnaissance, probing, crawling and security checks |
+| [Subfinder](https://github.com/projectdiscovery/subfinder) | Subdomain discovery |
+| [DNSX](https://github.com/projectdiscovery/dnsx) | DNS resolution |
+| [HTTPX](https://github.com/projectdiscovery/httpx) | HTTP probing |
+| [Katana](https://github.com/projectdiscovery/katana) | Web crawling |
+| [Nuclei](https://github.com/projectdiscovery/nuclei) | Template-based security checks |
+| [Jsluice](https://github.com/BishopFox/jsluice) | JavaScript analysis |
+| [Gowitness](https://github.com/sensepost/gowitness) | Screenshots |
+| [GAU](https://github.com/lc/gau) | Archived URL collection |
+| [Arjun](https://github.com/s0md3v/Arjun) | Parameter discovery |
+| [crt.sh](https://crt.sh/) | Certificate transparency |
+| [Wayback Machine](https://web.archive.org/) | Historical web resources |
+
+Ultimate Recon orchestrates these tools; it does not claim ownership of their implementations.
+
+Review the licensing and terms of every dependency independently.
+
+---
+
+## License
+
+There is currently no `LICENSE` file in the repository.
+
+Consequently, no open-source license has been formally granted. Do not assume that the project is MIT-licensed or that unrestricted redistribution and modification are permitted.
+
+Refer to the repository owner for licensing information.
 
 ---
 
 <div align="center">
 
-  <img src="docs/assets/logo-light.svg" alt="Ultimate Recon" width="112">
+<img src="docs/assets/logo-light.svg" alt="Ultimate Recon logo" width="112">
 
-  <h3>Discover broadly. Prioritize carefully. Test responsibly.</h3>
+### Discover broadly. Prioritize intelligently. Investigate responsibly.
 
-  <sub>Built for focused reconnaissance—not just bigger output.</sub>
+Evidence-driven reconnaissance for security researchers.
+
+**Built with a focus on signal, evidence, and responsible security research.**
+
+[Back to top](#ultimate-recon)
 
 </div>
